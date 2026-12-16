@@ -1,3 +1,4 @@
+import dns from "node:dns";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { config } from "../config/env.js";
@@ -126,26 +127,58 @@ export function getResolvedMongoUri() {
   return uri;
 }
 
+let listenersRegistered = false;
+
+function registerConnectionListeners() {
+  if (listenersRegistered) return;
+  listenersRegistered = true;
+
+  mongoose.connection.on("connected", () => {
+    console.log("MongoDB connection established successfully.");
+  });
+
+  mongoose.connection.on("error", (err) => {
+    console.error("MongoDB connection error:", err.message);
+  });
+
+  mongoose.connection.on("disconnected", () => {
+    console.log("MongoDB disconnected.");
+  });
+}
+
+function isSrvDnsError(err) {
+  return (
+    err?.syscall === "querySrv" ||
+    err?.code === "ECONNREFUSED" ||
+    err?.code === "ETIMEOUT" ||
+    err?.message?.includes("querySrv")
+  );
+}
+
 export async function connectDB() {
   try {
     const uri = getResolvedMongoUri();
     console.log(`Connecting to MongoDB at: ${uri}...`);
 
-    mongoose.connection.on("connected", () => {
-      console.log("MongoDB connection established successfully.");
-    });
+    registerConnectionListeners();
 
-    mongoose.connection.on("error", (err) => {
-      console.error("MongoDB connection error:", err.message);
-    });
-
-    mongoose.connection.on("disconnected", () => {
-      console.log("MongoDB disconnected.");
-    });
-
-    await mongoose.connect(uri, {
+    const connectOptions = {
       serverSelectionTimeoutMS: 5000,
-    });
+    };
+
+    try {
+      await mongoose.connect(uri, connectOptions);
+    } catch (firstErr) {
+      if (uri.startsWith("mongodb+srv://") && isSrvDnsError(firstErr)) {
+        console.warn(
+          "[MongoDB DNS Fallback] System DNS refused SRV lookup. Retrying with public DNS (8.8.8.8, 1.1.1.1)...",
+        );
+        dns.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
+        await mongoose.connect(uri, connectOptions);
+      } else {
+        throw firstErr;
+      }
+    }
 
     console.log(
       "Connected to MongoDB Database: " +

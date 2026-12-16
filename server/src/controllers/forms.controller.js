@@ -34,12 +34,10 @@ export async function createForm(req, res, next) {
   try {
     const { name, fields } = req.body || {};
     if (!name || !name.trim()) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "Form name is required (at least 2 characters).",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "Form name is required (at least 2 characters).",
+      });
     }
 
     // Normalize field options (e.g. string to array)
@@ -88,12 +86,10 @@ export async function duplicateForm(req, res, next) {
   try {
     const duplicated = await FormModel.duplicate(req.params.id);
     if (!duplicated) {
-      return res
-        .status(404)
-        .json({
-          success: false,
-          message: "Source form not found to duplicate.",
-        });
+      return res.status(404).json({
+        success: false,
+        message: "Source form not found to duplicate.",
+      });
     }
     return res.status(201).json({
       success: true,
