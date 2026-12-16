@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { primaryButton } from "../components/portfolioStyles";
 
 export default function NotFound() {
   const contentRef = useRef(null);
@@ -27,19 +28,16 @@ export default function NotFound() {
           404
         </div>
 
-        <h1 className="text-[clamp(1.5rem,3vw,2.25rem)] font-bold tracking-tight mb-4">
+        <h1 className="font-display text-[clamp(1.75rem,3.5vw,2.5rem)] font-medium tracking-tight mb-3 text-primary">
           Page not found
         </h1>
 
-        <p className="text-[0.95rem] text-[var(--text-secondary)] leading-[1.7] mb-10">
-          The page you are looking for doesn't exist or has been moved. Check
-          the URL or head back home.
+        <p className="text-sm sm:text-[15px] text-secondary leading-[1.7] mb-8">
+          The page you are looking for doesn&apos;t exist or has been moved.
+          Check the URL or head back home.
         </p>
 
-        <Link
-          to="/"
-          className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-action px-7 py-3 text-sm font-semibold text-canvas transition-transform hover:-translate-y-0.5"
-        >
+        <Link to="/" className={primaryButton}>
           <ArrowLeft size={16} /> Return Home
         </Link>
       </div>

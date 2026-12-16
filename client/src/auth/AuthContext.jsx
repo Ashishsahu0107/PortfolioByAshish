@@ -18,18 +18,57 @@ export function AuthProvider({ children }) {
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(() =>
+    Boolean(user && user.token),
+  );
   const [error, setError] = useState("");
 
   const isAuthenticated = Boolean(user && user.token);
 
-  // Validate session on app launch
+  // Validate session on app launch without logging out on transient network errors
   useEffect(() => {
-    if (user?.token) {
-      authApi.me().catch(() => {
-        // Token expired or invalid
-        logout();
-      });
+    let isMounted = true;
+    if (!user?.token) {
+      setIsInitializing(false);
+      return;
     }
+
+    authApi
+      .me()
+      .then((res) => {
+        if (!isMounted) return;
+        if (res?.user) {
+          setUser((prev) => {
+            if (!prev?.token) return prev;
+            const updated = { ...prev, ...res.user, token: prev.token };
+            try {
+              if (localStorage.getItem(AUTH_STORAGE_KEY)) {
+                localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updated));
+              } else if (sessionStorage.getItem(AUTH_STORAGE_KEY)) {
+                sessionStorage.setItem(
+                  AUTH_STORAGE_KEY,
+                  JSON.stringify(updated),
+                );
+              }
+            } catch {}
+            return updated;
+          });
+        }
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        // Only invalidate session when the server explicitly rejects the token
+        if (err?.status === 401 || err?.status === 403) {
+          logout();
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsInitializing(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const login = async (email, password, rememberMe = true) => {
@@ -103,6 +142,7 @@ export function AuthProvider({ children }) {
         user,
         isAuthenticated,
         isLoading,
+        isInitializing,
         error,
         setError,
         login,
@@ -126,8 +166,16 @@ export function useAuth() {
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function ProtectedRoute({ children }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isInitializing } = useAuth();
   const location = useLocation();
+
+  if (isInitializing && !isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-zinc-950 text-zinc-400 text-sm">
+        Restoring session...
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/secret-login" state={{ from: location }} replace />;

@@ -18,14 +18,14 @@ export function ResumeModalProvider({ children }) {
   const [error, setError] = useState(null);
 
   // Fetch approved resume from backend API
-  const fetchApprovedResume = useCallback(async () => {
+  const fetchApprovedResume = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const data = await resumeApi.getApproved();
       if (data) {
         setApprovedResume(data);
         setError(null);
-      } else {
+      } else if (!silent) {
         setApprovedResume(null);
         setError("No approved resume found.");
       }
@@ -34,25 +34,27 @@ export function ResumeModalProvider({ children }) {
         "[ResumeModalContext] Failed to load approved resume:",
         err.message,
       );
-      setError(err.message || "Failed to load approved resume from server.");
-      setApprovedResume(null);
+      if (!silent) {
+        setError(err.message || "Failed to load approved resume from server.");
+        setApprovedResume(null);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchApprovedResume();
+    fetchApprovedResume(false);
   }, [fetchApprovedResume]);
 
-  // Real-time synchronization: automatically updates when approval changes on backend without page refresh
-  usePortfolioSync(fetchApprovedResume, "resume");
+  // Real-time synchronization: silently updates when approval/content changes without resetting modal UI
+  usePortfolioSync(() => fetchApprovedResume(true), "resume");
 
   const openResumeModal = useCallback(() => {
     setIsOpen(true);
-    // Re-verify latest approved state on open
-    fetchApprovedResume();
-  }, [fetchApprovedResume]);
+    // Re-verify latest approved state silently if already loaded
+    fetchApprovedResume(Boolean(approvedResume));
+  }, [fetchApprovedResume, approvedResume]);
 
   const closeResumeModal = useCallback(() => {
     setIsOpen(false);

@@ -20,11 +20,20 @@ function getResendClient() {
   return resendClient;
 }
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /**
  * Generates an editorial-grade, responsive HTML email for OTP delivery
  */
 function buildOtpEmailHtml({ name, otp, expiryMinutes }) {
-  const recipientName = name ? name.trim() : "Admin User";
+  const recipientName = escapeHtml(name ? name.trim() : "Admin User");
 
   return `
 <!DOCTYPE html>
@@ -308,10 +317,10 @@ export async function sendContactNotificationEmail({
       );
       return { success: false, reason: "Missing Recipient Email" };
     }
-    const safeName = (visitorName || "Portfolio Visitor").trim();
-    const safeEmail = (visitorEmail || "").trim();
-    const safeSubject = (subject || "New Portfolio Enquiry").trim();
-    const safeMessage = (message || "").trim();
+    const safeName = escapeHtml((visitorName || "Portfolio Visitor").trim());
+    const safeEmail = escapeHtml((visitorEmail || "").trim());
+    const safeSubject = escapeHtml((subject || "New Portfolio Enquiry").trim());
+    const safeMessage = escapeHtml((message || "").trim());
     const formattedDate = new Date().toLocaleString("en-US", {
       timeZone: "Asia/Kolkata",
       dateStyle: "full",

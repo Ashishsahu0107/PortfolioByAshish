@@ -16,7 +16,7 @@ export default function TemplateCompact({ data }) {
   const hasSkills = Object.values(skills).some((arr) => arr && arr.length > 0);
 
   return (
-    <div className="w-full bg-white text-zinc-900 font-sans p-6 sm:p-8 text-[11.5px] leading-snug shadow-sm">
+    <div className="w-full bg-white text-zinc-900 font-sans p-6 sm:p-8 text-[11.5px] leading-snug">
       {/* Condensed Top Header */}
       <header className="border-b-2 border-zinc-900 pb-3 mb-3">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1">
@@ -152,6 +152,18 @@ export default function TemplateCompact({ data }) {
                       {Array.isArray(skills.toolsDevOps)
                         ? skills.toolsDevOps.join(", ")
                         : skills.toolsDevOps}
+                    </p>
+                  </div>
+                )}
+                {skills.coreConcepts?.length > 0 && (
+                  <div>
+                    <span className="font-bold text-zinc-900 block text-[10px] uppercase text-zinc-500">
+                      Core CS
+                    </span>
+                    <p className="text-zinc-700 font-medium">
+                      {Array.isArray(skills.coreConcepts)
+                        ? skills.coreConcepts.join(", ")
+                        : skills.coreConcepts}
                     </p>
                   </div>
                 )}

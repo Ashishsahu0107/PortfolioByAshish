@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import { useResume } from "../context/ResumeContext";
 import { exportResumeToPdf } from "../utils/pdfExport";
-import { RESUME_TEMPLATES } from "../templatesRegistry";
+import { exportResumeToDocx } from "../utils/docxExport";
+import ExportFormatModal from "./ExportFormatModal";
+import { RESUME_TEMPLATES, getTemplateById } from "../templatesRegistry";
 import { useAuth } from "../../auth/AuthContext";
 import { resumeApi } from "../../services/api";
 import { usePortfolioSync } from "../../hooks/usePortfolioSync";
@@ -41,6 +43,8 @@ export default function ResumeBuilderNav() {
   const [isApproving, setIsApproving] = useState(false);
   const [approvalNotice, setApprovalNotice] = useState(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [isExportingDocx, setIsExportingDocx] = useState(false);
   const navigate = useNavigate();
 
   const fetchApproved = useCallback(async () => {
@@ -108,12 +112,35 @@ export default function ResumeBuilderNav() {
       toast.success("Resume PDF downloaded successfully!", {
         id: "nav-pdf-export",
       });
+      setShowExportModal(false);
     } catch (err) {
       toast.error("Failed to export PDF: " + (err.message || "Unknown error"), {
         id: "nav-pdf-export",
       });
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const handleDownloadDocx = async () => {
+    setIsExportingDocx(true);
+    toast.loading("Exporting Word (.docx)...", { id: "nav-docx-export" });
+    try {
+      await exportResumeToDocx(
+        resumeData,
+        activeTemplate,
+        resumeData.personalInfo?.fullName || "Resume",
+      );
+      toast.success("Word (.docx) downloaded successfully!", {
+        id: "nav-docx-export",
+      });
+      setShowExportModal(false);
+    } catch (err) {
+      toast.error("Failed to export DOC: " + (err.message || "Unknown error"), {
+        id: "nav-docx-export",
+      });
+    } finally {
+      setIsExportingDocx(false);
     }
   };
 
@@ -287,19 +314,30 @@ export default function ResumeBuilderNav() {
             <span>View Resume</span>
           </button>
 
-          {/* Prominent Download PDF Button */}
-          <button
-            onClick={handleDownload}
-            disabled={isExporting}
-            className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50 cursor-pointer transition"
-            title="Generate & Download A4 PDF"
-          >
-            <Download
-              size={14}
-              className={isExporting ? "animate-bounce" : ""}
+          {/* Prominent Export PDF Button + anchored popup */}
+          <div className="relative">
+            <button
+              onClick={() => setShowExportModal((p) => !p)}
+              disabled={isExporting || isExportingDocx}
+              className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50 cursor-pointer transition"
+              title="Export Resume as PDF or Word DOC"
+            >
+              <Download
+                size={14}
+                className={isExporting ? "animate-bounce" : ""}
+              />
+              <span>{isExporting ? "Generating PDF..." : "Export PDF"}</span>
+            </button>
+            <ExportFormatModal
+              isOpen={showExportModal}
+              onClose={() => setShowExportModal(false)}
+              templateName={getTemplateById(activeTemplate).name}
+              isExportingPdf={isExporting}
+              isExportingDocx={isExportingDocx}
+              onDownloadPdf={handleDownload}
+              onDownloadDocx={handleDownloadDocx}
             />
-            <span>{isExporting ? "Generating PDF..." : "Download PDF"}</span>
-          </button>
+          </div>
         </div>
       </div>
 

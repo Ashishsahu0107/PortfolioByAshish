@@ -2,7 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import { ZoomIn, ZoomOut, Maximize2, Download, FileCheck2 } from "lucide-react";
 import { useResume } from "../context/ResumeContext";
 import { exportResumeToPdf } from "../utils/pdfExport";
-import { renderResumeTemplate } from "../templatesRegistry";
+import { exportResumeToDocx } from "../utils/docxExport";
+import ExportFormatModal from "./ExportFormatModal";
+import { renderResumeTemplate, getTemplateById } from "../templatesRegistry";
 import { useNavigate } from "react-router-dom";
 import { toast } from "../../utils/toast";
 
@@ -10,6 +12,8 @@ export default function ResumePreview() {
   const { resumeData, activeTemplate, isExporting, setIsExporting } =
     useResume();
   const [zoom, setZoom] = useState(85); // Default comfortable preview scale
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [isExportingDocx, setIsExportingDocx] = useState(false);
   const containerRef = useRef(null);
   const navigate = useNavigate();
 
@@ -51,6 +55,7 @@ export default function ResumePreview() {
       toast.success("Resume PDF downloaded successfully!", {
         id: "resume-preview-export",
       });
+      setShowExportModal(false);
     } catch (err) {
       toast.error(
         "PDF generation failed: " + (err.message || "Unknown error"),
@@ -58,6 +63,29 @@ export default function ResumePreview() {
       );
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const handleDownloadDocx = async () => {
+    setIsExportingDocx(true);
+    toast.loading("Exporting Word (.docx)...", { id: "resume-preview-docx" });
+    try {
+      await exportResumeToDocx(
+        resumeData,
+        activeTemplate,
+        resumeData.personalInfo.fullName,
+      );
+      toast.success("Word (.docx) downloaded successfully!", {
+        id: "resume-preview-docx",
+      });
+      setShowExportModal(false);
+    } catch (err) {
+      toast.error(
+        "DOCX generation failed: " + (err.message || "Unknown error"),
+        { id: "resume-preview-docx" },
+      );
+    } finally {
+      setIsExportingDocx(false);
     }
   };
 
@@ -122,16 +150,30 @@ export default function ResumePreview() {
             <span className="hidden md:inline">Full Page</span>
           </button>
 
-          {/* Download button in preview bar */}
-          <button
-            onClick={handleDownloadPdf}
-            disabled={isExporting}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50 cursor-pointer transition"
-            title="Download PDF"
-          >
-            <Download size={13} className={isExporting ? "animate-spin" : ""} />
-            <span>PDF</span>
-          </button>
+          {/* Download button + anchored side popup in preview bar */}
+          <div className="relative">
+            <button
+              onClick={() => setShowExportModal((p) => !p)}
+              disabled={isExporting || isExportingDocx}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50 cursor-pointer transition"
+              title="Export PDF or Word DOC"
+            >
+              <Download
+                size={13}
+                className={isExporting ? "animate-spin" : ""}
+              />
+              <span>Export PDF</span>
+            </button>
+            <ExportFormatModal
+              isOpen={showExportModal}
+              onClose={() => setShowExportModal(false)}
+              templateName={getTemplateById(activeTemplate).name}
+              isExportingPdf={isExporting}
+              isExportingDocx={isExportingDocx}
+              onDownloadPdf={handleDownloadPdf}
+              onDownloadDocx={handleDownloadDocx}
+            />
+          </div>
         </div>
       </div>
 

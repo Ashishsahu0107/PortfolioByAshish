@@ -10,7 +10,11 @@ import { useEffect, useRef } from "react";
  */
 export function usePortfolioSync(onSync, endpointFilter) {
   const syncRef = useRef(onSync);
-  syncRef.current = onSync;
+  const lastSyncedAtRef = useRef(Date.now());
+
+  useEffect(() => {
+    syncRef.current = onSync;
+  }, [onSync]);
 
   useEffect(() => {
     let debounceTimer = null;
@@ -19,6 +23,7 @@ export function usePortfolioSync(onSync, endpointFilter) {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         if (typeof syncRef.current === "function") {
+          lastSyncedAtRef.current = Date.now();
           syncRef.current();
         }
       }, 50);
@@ -35,7 +40,23 @@ export function usePortfolioSync(onSync, endpointFilter) {
     };
     window.addEventListener("portfolio_updated", handlePortfolioUpdated);
 
-    // 2. Cross-tab storage event listener
+    // 2. Cross-tab BroadcastChannel + storage event listeners
+    let channel = null;
+    const handleBroadcast = (e) => {
+      if (endpointFilter && e.data?.endpoint) {
+        if (!e.data.endpoint.includes(endpointFilter)) {
+          return;
+        }
+      }
+      triggerSync();
+    };
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        channel = new BroadcastChannel("portfolio_realtime_sync");
+        channel.addEventListener("message", handleBroadcast);
+      } catch {}
+    }
+
     const handleStorage = (e) => {
       if (e.key === "portfolio_sync_timestamp") {
         triggerSync();
@@ -43,21 +64,29 @@ export function usePortfolioSync(onSync, endpointFilter) {
     };
     window.addEventListener("storage", handleStorage);
 
-    // 3. Tab visibility / focus event listener
+    // 3. Only re-sync on tab visibility if another tab recorded a newer mutation
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        triggerSync();
-      }
+      if (document.visibilityState !== "visible") return;
+      try {
+        const latestTs = Number(
+          localStorage.getItem("portfolio_sync_timestamp") || 0,
+        );
+        if (latestTs > lastSyncedAtRef.current) {
+          triggerSync();
+        }
+      } catch {}
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("focus", triggerSync);
 
     return () => {
       clearTimeout(debounceTimer);
       window.removeEventListener("portfolio_updated", handlePortfolioUpdated);
+      if (channel) {
+        channel.removeEventListener("message", handleBroadcast);
+        channel.close();
+      }
       window.removeEventListener("storage", handleStorage);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("focus", triggerSync);
     };
   }, [endpointFilter]);
 }

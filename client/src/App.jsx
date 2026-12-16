@@ -1,4 +1,4 @@
-import { useRef, useState, useLayoutEffect } from "react";
+import { useRef, useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { gsap } from "gsap";
 import { Toaster } from "sonner";
@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import Navbar from "./components/PortfolioNavbar";
 import ScrollToTop from "./components/ScrollToTop";
 import Home from "./pages/Home";
+import SectionPage from "./pages/SectionPage";
 import NotFound from "./pages/NotFound";
 import ResumeBuilderPage from "./pages/ResumeBuilderPage";
 import ResumeViewPage from "./pages/ResumeViewPage";
@@ -76,6 +77,18 @@ function AnimatedRoutes() {
     <div ref={routeRef} className="min-h-screen">
       <Routes location={location}>
         <Route path="/" element={<Home />} />
+        <Route path="/about" element={<SectionPage sectionKey="about" />} />
+        <Route path="/skills" element={<SectionPage sectionKey="skills" />} />
+        <Route path="/work" element={<SectionPage sectionKey="work" />} />
+        <Route
+          path="/projects"
+          element={<SectionPage sectionKey="projects" />}
+        />
+        <Route path="/process" element={<SectionPage sectionKey="process" />} />
+        <Route
+          path="/experience"
+          element={<SectionPage sectionKey="experience" />}
+        />
         <Route path="/resume-builder" element={<ResumeBuilderPage />} />
         <Route path="/resume-builder/view" element={<ResumeViewPage />} />
         <Route path="/form/:slug" element={<PublicFormPage />} />
@@ -104,12 +117,15 @@ function AnimatedRoutes() {
   );
 }
 
-function AppContent({ theme, toggleTheme }) {
+function AppContent({ theme }) {
   const location = useLocation();
+  const isFormEmbed =
+    (location.pathname.startsWith("/form/") ||
+      location.pathname.startsWith("/forms/")) &&
+    new URLSearchParams(location.search).get("embed") === "true";
   const isStandalone =
+    isFormEmbed ||
     location.pathname.startsWith("/resume-builder") ||
-    location.pathname.startsWith("/form/") ||
-    location.pathname.startsWith("/forms/") ||
     location.pathname.startsWith("/login") ||
     location.pathname.startsWith("/secret-login") ||
     location.pathname.startsWith("/register") ||
@@ -143,7 +159,7 @@ function AppContent({ theme, toggleTheme }) {
         </a>
       )}
 
-      {!isStandalone && <Navbar theme={theme} toggleTheme={toggleTheme} />}
+      {!isStandalone && <Navbar />}
       <AnimatedRoutes />
       {!isStandalone && <ScrollToTop />}
     </>
@@ -151,32 +167,20 @@ function AppContent({ theme, toggleTheme }) {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState(() => {
-    try {
-      const saved = localStorage.getItem("portfolio-theme");
-      if (saved) return saved;
-      return window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
-    } catch {
-      return "dark";
-    }
-  });
+  const theme = "light";
 
   useLayoutEffect(() => {
-    document.documentElement.className = theme === "light" ? "light" : "";
+    document.documentElement.className = "light";
     const background = getComputedStyle(document.documentElement)
       .getPropertyValue("--color-background")
       .trim();
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", background);
+      ?.setAttribute("content", background || "#f7f6f2");
     try {
-      localStorage.setItem("portfolio-theme", theme);
+      localStorage.setItem("portfolio-theme", "light");
     } catch {}
-  }, [theme]);
-
-  const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
+  }, []);
 
   return (
     <BrowserRouter>
@@ -184,7 +188,7 @@ export default function App() {
         <PortfolioDataProvider>
           <DeveloperProvider>
             <ResumeModalProvider>
-              <AppContent theme={theme} toggleTheme={toggleTheme} />
+              <AppContent theme={theme} />
             </ResumeModalProvider>
           </DeveloperProvider>
         </PortfolioDataProvider>

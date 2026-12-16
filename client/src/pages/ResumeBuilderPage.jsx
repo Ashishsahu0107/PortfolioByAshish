@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ResumeProvider } from "../resume-builder/context/ResumeContext";
 import ResumeBuilderNav from "../resume-builder/components/ResumeBuilderNav";
 import ResumeEditor from "../resume-builder/components/ResumeEditor";
@@ -6,7 +6,20 @@ import ResumePreview from "../resume-builder/components/ResumePreview";
 import { Edit3, Eye } from "lucide-react";
 
 export default function ResumeBuilderPage() {
-  const [mobileTab, setMobileTab] = useState("editor"); // 'editor' | 'preview'
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mobileTab =
+    searchParams.get("tab") === "preview" ? "preview" : "editor";
+  const setMobileTab = (tab) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === "editor") next.delete("tab");
+        else next.set("tab", tab);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   return (
     <ResumeProvider>

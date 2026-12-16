@@ -12,11 +12,118 @@ import {
   Sparkles,
   Paperclip,
   X,
+  Mail,
+  ArrowUpRight,
 } from "lucide-react";
 import { formsApi } from "../services/api";
 import { showToast, toast } from "../utils/toast";
+import { useDeveloper } from "../context/DeveloperContext";
+import { GithubIcon, LinkedinIcon } from "../components/icons";
+import PortfolioFooter from "../components/PortfolioFooter";
+
+const DEFAULT_CONTACT_FORM = {
+  id: "form_contact",
+  name: "Have a project in mind?",
+  slug: "contact",
+  description:
+    "Tell me what you're trying to build, what problem you're solving, or even just the rough idea. We can figure out the technical direction together.",
+  enabled: true,
+  submitButtonText: "Send inquiry",
+  successMessage:
+    "Thank you for reaching out! I will review your project inquiry and reply promptly.",
+  fields: [
+    {
+      id: "f_name",
+      name: "name",
+      label: "Name",
+      type: "text",
+      placeholder: "Jane Doe",
+      required: true,
+    },
+    {
+      id: "f_email",
+      name: "email",
+      label: "Email",
+      type: "email",
+      placeholder: "jane@example.com",
+      required: true,
+    },
+    {
+      id: "f_company",
+      name: "company",
+      label: "Company / Business (Optional)",
+      type: "text",
+      placeholder: "Acme Inc.",
+      required: false,
+    },
+    {
+      id: "f_project_type",
+      name: "projectType",
+      label: "Project Type",
+      type: "select",
+      options: [
+        "New web application",
+        "Full-stack MVP",
+        "Mobile / React Native App",
+        "UI/UX & Frontend Redesign",
+        "API / Backend Architecture",
+        "Other",
+      ],
+      required: false,
+    },
+    {
+      id: "f_budget",
+      name: "budget",
+      label: "Approximate Budget",
+      type: "select",
+      options: [
+        "Under ₹50k / Under $1k",
+        "₹50k – ₹1.5L / $1k – $3k",
+        "₹1.5L – ₹3L / $3k – $6k",
+        "₹3L+ / $6k+",
+        "Let's discuss",
+      ],
+      required: false,
+    },
+    {
+      id: "f_timeline",
+      name: "timeline",
+      label: "Timeline",
+      type: "select",
+      options: ["ASAP", "2 – 4 weeks", "1 – 2 months", "3+ months", "Flexible"],
+      required: false,
+    },
+    {
+      id: "f_message",
+      name: "message",
+      label: "Project Description",
+      type: "textarea",
+      placeholder: "Tell me about your project...",
+      required: true,
+    },
+  ],
+};
+
+function buildInitialValues(fields = []) {
+  const initial = {};
+  fields.forEach((f) => {
+    if (f.type === "checkbox") {
+      initial[f.name] = false;
+    } else if (
+      f.type === "select" &&
+      Array.isArray(f.options) &&
+      f.options[0]
+    ) {
+      initial[f.name] = f.options[0];
+    } else {
+      initial[f.name] = "";
+    }
+  });
+  return initial;
+}
 
 export default function PublicFormPage() {
+  const { developer } = useDeveloper();
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const isEmbed = searchParams.get("embed") === "true";
@@ -42,21 +149,20 @@ export default function PublicFormPage() {
       const data = await formsApi.getById(slug);
       if (data) {
         setForm(data);
-        // Initialize default empty values
-        const initial = {};
-        (data.fields || []).forEach((f) => {
-          if (f.type === "checkbox") {
-            initial[f.name] = false;
-          } else {
-            initial[f.name] = "";
-          }
-        });
-        setValues(initial);
+        setValues(buildInitialValues(data.fields));
+      } else if (slug === "contact") {
+        setForm(DEFAULT_CONTACT_FORM);
+        setValues(buildInitialValues(DEFAULT_CONTACT_FORM.fields));
       } else {
         setNotFound(true);
       }
     } catch {
-      setNotFound(true);
+      if (slug === "contact") {
+        setForm(DEFAULT_CONTACT_FORM);
+        setValues(buildInitialValues(DEFAULT_CONTACT_FORM.fields));
+      } else {
+        setNotFound(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -177,10 +283,7 @@ export default function PublicFormPage() {
       const res = await formsApi.submit(form.slug || form.id, payload);
 
       // Reset form only on successful submission
-      const reset = {};
-      (form.fields || []).forEach((f) => {
-        reset[f.name] = f.type === "checkbox" ? false : "";
-      });
+      const reset = buildInitialValues(form.fields);
       setValues(reset);
       setFiles({});
       setFieldErrors({});
@@ -207,10 +310,10 @@ export default function PublicFormPage() {
   // Loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#09090b] text-[#f4f4f5] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-canvas text-primary flex items-center justify-center p-6 pt-24">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 size={28} className="animate-spin text-[#00f0ff]" />
-          <span className="font-mono text-xs uppercase tracking-wider text-zinc-400">
+          <Loader2 size={28} className="animate-spin text-action" />
+          <span className="font-mono text-xs uppercase tracking-wider text-secondary">
             Loading Form...
           </span>
         </div>
@@ -221,21 +324,21 @@ export default function PublicFormPage() {
   // Not found state
   if (notFound || !form) {
     return (
-      <div className="min-h-screen bg-[#09090b] text-[#f4f4f5] flex items-center justify-center p-6">
-        <div className="max-w-md w-full p-8 rounded-2xl border border-zinc-800 bg-[#121217] text-center shadow-2xl">
-          <span className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-red-500/10 text-red-400 border border-red-500/20">
+      <div className="min-h-screen bg-canvas text-primary flex items-center justify-center p-6 pt-24">
+        <div className="max-w-md w-full p-8 rounded-2xl border border-border bg-surface text-center shadow-lg">
+          <span className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-red-500/10 text-red-600 border border-red-500/20">
             <AlertCircle size={22} />
           </span>
-          <h2 className="font-serif text-2xl font-bold text-white mb-2">
+          <h2 className="font-serif text-2xl font-bold text-primary mb-2">
             Form Not Found
           </h2>
-          <p className="text-sm text-zinc-400 leading-relaxed mb-6">
+          <p className="text-sm text-secondary leading-relaxed mb-6">
             The requested form &quot;{slug}&quot; could not be found or may have
             been deleted.
           </p>
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-sm border border-[#00f0ff] bg-[#00f0ff]/10 px-5 py-2.5 font-mono text-xs font-semibold text-[#00f0ff] hover:bg-[#00f0ff] hover:text-[#09090b] transition-all no-underline"
+            className="inline-flex items-center gap-2 rounded-lg border border-action bg-action px-5 py-2.5 font-mono text-xs font-semibold text-white hover:bg-action-hover transition-all no-underline"
           >
             <ArrowLeft size={14} />
             <span>Return to Portfolio</span>
@@ -248,24 +351,24 @@ export default function PublicFormPage() {
   // Unpublished / Closed state
   if (!form.enabled) {
     return (
-      <div className="min-h-screen bg-[#09090b] text-[#f4f4f5] flex items-center justify-center p-6">
-        <div className="max-w-md w-full p-8 rounded-2xl border border-zinc-800 bg-[#121217] text-center shadow-2xl">
-          <span className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+      <div className="min-h-screen bg-canvas text-primary flex items-center justify-center p-6 pt-24">
+        <div className="max-w-md w-full p-8 rounded-2xl border border-border bg-surface text-center shadow-lg">
+          <span className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-amber-500/10 text-amber-700 border border-amber-500/20">
             <Clock size={22} />
           </span>
-          <h2 className="font-serif text-2xl font-bold text-white mb-2">
+          <h2 className="font-serif text-2xl font-bold text-primary mb-2">
             {form.name}
           </h2>
-          <div className="inline-block px-3 py-1 rounded-full text-xs font-mono font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30 mb-4">
+          <div className="inline-block px-3 py-1 rounded-full text-xs font-mono font-semibold bg-amber-500/10 text-amber-700 border border-amber-500/30 mb-4">
             Submissions Closed
           </div>
-          <p className="text-sm text-zinc-400 leading-relaxed mb-6">
+          <p className="text-sm text-secondary leading-relaxed mb-6">
             This form is currently paused and not accepting new responses.
             Please check back later or reach out directly.
           </p>
           <Link
-            to="/#contact"
-            className="inline-flex items-center gap-2 rounded-sm border border-[#00f0ff] bg-[#00f0ff]/10 px-5 py-2.5 font-mono text-xs font-semibold text-[#00f0ff] hover:bg-[#00f0ff] hover:text-[#09090b] transition-all no-underline"
+            to="/contact"
+            className="inline-flex items-center gap-2 rounded-lg border border-action bg-action px-5 py-2.5 font-mono text-xs font-semibold text-white hover:bg-action-hover transition-all no-underline"
           >
             <ArrowLeft size={14} />
             <span>Contact Ashish Directly</span>
@@ -275,417 +378,474 @@ export default function PublicFormPage() {
     );
   }
 
+  const inputBaseCls = (hasError) =>
+    `w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-primary placeholder:text-secondary/60 outline-none transition-colors ${
+      hasError
+        ? "border-red-500/80 focus:border-red-600 focus:ring-2 focus:ring-red-500/15"
+        : "border-border focus:border-action focus:ring-2 focus:ring-action/15"
+    } disabled:opacity-60 disabled:cursor-not-allowed`;
+
   return (
-    <div
-      className={`min-h-screen bg-[#09090b] text-[#f4f4f5] ${isEmbed ? "p-4" : "py-12 sm:py-16 px-4 sm:px-6 lg:px-8"}`}
-    >
-      <div className="max-w-2xl mx-auto">
-        {/* Back navigation header (hidden in embed mode) */}
-        {!isEmbed && (
-          <div className="mb-6 flex items-center justify-between">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400 hover:text-[#00f0ff] transition-colors no-underline"
-            >
-              <ArrowLeft size={14} />
-              <span>Back to Portfolio</span>
-            </Link>
-            <span className="text-[11px] font-mono text-zinc-500 flex items-center gap-1.5">
-              <Sparkles size={12} className="text-[#00f0ff]" />
-              <span>Interactive Portfolio Form</span>
-            </span>
-          </div>
-        )}
-
-        {/* Main Form Card Container */}
-        <div className="rounded-2xl border border-zinc-800 bg-[#121217] p-6 sm:p-10 shadow-2xl relative overflow-hidden">
-          {/* Subtle top accent gradient */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#00f0ff] to-transparent opacity-80" />
-
-          {submitted ? (
-            /* Success confirmation screen */
-            <div className="py-10 text-center animate-in fade-in zoom-in-95 duration-200">
-              <span className="mx-auto mb-5 grid size-16 place-items-center rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                <CheckCircle2 size={32} />
-              </span>
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white mb-2">
-                Response Received
-              </h2>
-              <p className="text-sm text-zinc-300 leading-relaxed max-w-md mx-auto mb-6">
-                {form.successMessage ||
-                  "Thank you! Your response has been securely saved to the database."}
-              </p>
-              {submissionId && (
-                <div className="font-mono text-[11px] text-zinc-500 mb-8">
-                  Submission ID:{" "}
-                  <span className="text-zinc-300">{submissionId}</span>
-                </div>
-              )}
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmitted(false);
-                    setSubmissionId("");
-                  }}
-                  className="inline-flex items-center gap-2 rounded-sm border border-[#00f0ff] bg-[#00f0ff]/10 px-5 py-2.5 font-mono text-xs font-semibold text-[#00f0ff] hover:bg-[#00f0ff] hover:text-[#09090b] transition-all cursor-pointer"
-                >
-                  <Send size={13} />
-                  <span>Submit Another Response</span>
-                </button>
-                {!isEmbed && (
-                  <Link
-                    to="/"
-                    className="inline-flex items-center gap-2 rounded-sm border border-zinc-700 bg-zinc-800/80 px-5 py-2.5 font-mono text-xs font-semibold text-zinc-300 hover:text-white hover:border-zinc-500 transition-all no-underline"
-                  >
-                    <span>Return to Home</span>
-                  </Link>
-                )}
-              </div>
-            </div>
-          ) : (
-            /* Active Form Inputs */
-            <div>
-              {/* Header */}
-              <div className="mb-8 border-b border-zinc-800/80 pb-6">
-                <h1 className="font-serif text-2xl sm:text-3xl font-bold text-white mb-2 tracking-tight">
+    <div className="min-h-screen bg-canvas text-primary flex flex-col justify-between">
+      <div
+        className={`flex-1 ${isEmbed ? "p-4" : "pt-24 sm:pt-28 pb-14 px-4 sm:px-6 lg:px-8"}`}
+      >
+        <div className={isEmbed ? "max-w-2xl mx-auto" : "max-w-6xl mx-auto"}>
+          <div
+            className={
+              isEmbed
+                ? ""
+                : "grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
+            }
+          >
+            {/* Left Editorial Intro Column (shown in full-page mode) */}
+            {!isEmbed && (
+              <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+                <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-medium text-primary tracking-tight leading-[1.1]">
                   {form.name}
                 </h1>
                 {form.description && (
-                  <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
+                  <p className="text-sm sm:text-base text-secondary leading-relaxed max-w-md">
                     {form.description}
                   </p>
                 )}
+                <div className="pt-5 border-t border-border/80 space-y-4">
+                  {/* Email Link */}
+                  {developer?.email && (
+                    <div>
+                      <a
+                        href={`mailto:${developer.email}`}
+                        className="inline-flex max-w-full items-center gap-2.5 border-b border-action pb-1.5 font-mono text-xs sm:text-[13px] text-primary no-underline transition-colors hover:text-action"
+                      >
+                        <Mail size={15} className="text-action shrink-0" />
+                        <span className="break-all">{developer.email}</span>
+                      </a>
+                    </div>
+                  )}
+
+                  {/* LinkedIn & GitHub Links */}
+                  <div className="flex flex-wrap items-center gap-3">
+                    {developer?.linkedin && (
+                      <a
+                        href={developer.linkedin}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 font-mono text-xs font-medium text-primary no-underline transition-all hover:border-action hover:text-action"
+                      >
+                        <LinkedinIcon size={14} />
+                        <span>LinkedIn</span>
+                        <ArrowUpRight size={12} className="text-secondary" />
+                      </a>
+                    )}
+                    {developer?.github && (
+                      <a
+                        href={developer.github}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 font-mono text-xs font-medium text-primary no-underline transition-all hover:border-action hover:text-action"
+                      >
+                        <GithubIcon size={14} />
+                        <span>GitHub</span>
+                        <ArrowUpRight size={12} className="text-secondary" />
+                      </a>
+                    )}
+                  </div>
+                </div>
               </div>
+            )}
 
-              <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-                {(form.fields || []).map((f) => {
-                  const error = fieldErrors[f.name];
-                  const val = values[f.name];
+            {/* Main Form Card Container */}
+            <div
+              className={`${
+                isEmbed ? "" : "lg:col-span-7"
+              } rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm relative overflow-hidden`}
+            >
+              {/* Subtle top accent bar */}
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-action/40 via-action to-action/40" />
 
-                  return (
-                    <div key={f.id || f.name} className="space-y-1.5">
-                      {/* Label & Required indicator */}
-                      <div className="flex items-center justify-between">
-                        <label
-                          htmlFor={`field_${f.name}`}
-                          className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-300"
-                        >
-                          {f.label || f.name}{" "}
-                          {f.required && (
-                            <span className="text-[#00f0ff]">*</span>
-                          )}
-                        </label>
-                        {error && (
-                          <span className="font-mono text-[10px] text-red-400 flex items-center gap-1">
-                            <AlertCircle size={10} />
-                            {error}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Helper hint */}
-                      {f.helpText && (
-                        <p className="text-[11px] text-zinc-400 font-sans leading-normal">
-                          {f.helpText}
+              {submitted ? (
+                /* Success confirmation screen */
+                <div className="py-10 text-center animate-in fade-in zoom-in-95 duration-200">
+                  <span className="mx-auto mb-5 grid size-16 place-items-center rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/30">
+                    <CheckCircle2 size={32} />
+                  </span>
+                  <h2 className="font-serif text-2xl sm:text-3xl font-bold text-primary mb-2">
+                    Response Received
+                  </h2>
+                  <p className="text-sm text-secondary leading-relaxed max-w-md mx-auto mb-6">
+                    {form.successMessage ||
+                      "Thank you! Your response has been securely saved."}
+                  </p>
+                  {submissionId && (
+                    <div className="font-mono text-[11px] text-secondary mb-8">
+                      Submission ID:{" "}
+                      <span className="text-primary font-semibold">
+                        {submissionId}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubmitted(false);
+                        setSubmissionId("");
+                      }}
+                      className="inline-flex items-center gap-2 rounded-lg bg-action px-5 py-2.5 font-mono text-xs font-semibold text-white hover:bg-action-hover transition-all cursor-pointer"
+                    >
+                      <Send size={13} />
+                      <span>Submit Another Response</span>
+                    </button>
+                    {!isEmbed && (
+                      <Link
+                        to="/"
+                        className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-alt px-5 py-2.5 font-mono text-xs font-semibold text-primary hover:border-action transition-all no-underline"
+                      >
+                        <span>Return to Home</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                /* Active Form Inputs */
+                <div>
+                  {isEmbed && (
+                    <div className="mb-6 border-b border-border pb-4">
+                      <h1 className="font-serif text-2xl font-bold text-primary mb-1.5 tracking-tight">
+                        {form.name}
+                      </h1>
+                      {form.description && (
+                        <p className="text-sm text-secondary leading-relaxed">
+                          {form.description}
                         </p>
                       )}
+                    </div>
+                  )}
 
-                      {/* Field Renderers by Type */}
+                  <form
+                    onSubmit={handleSubmit}
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-5"
+                    noValidate
+                  >
+                    {(form.fields || []).map((f) => {
+                      const error = fieldErrors[f.name];
+                      const val = values[f.name];
+                      const isHalfWidth =
+                        f.name === "name" ||
+                        f.name === "email" ||
+                        f.name === "projectType" ||
+                        f.name === "budget";
 
-                      {/* 1. TEXT, PHONE, NUMBER */}
-                      {(f.type === "text" ||
-                        f.type === "phone" ||
-                        f.type === "tel" ||
-                        f.type === "number") && (
-                        <input
-                          id={`field_${f.name}`}
-                          type={
-                            f.type === "phone" || f.type === "tel"
-                              ? "tel"
-                              : f.type === "number"
-                                ? "number"
-                                : "text"
-                          }
-                          placeholder={
-                            f.placeholder ||
-                            `Enter your ${f.label.toLowerCase()}...`
-                          }
-                          value={val || ""}
-                          onChange={(e) =>
-                            handleInputChange(f.name, e.target.value)
-                          }
-                          disabled={submitting}
-                          className={`w-full rounded-md border bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition-colors ${
-                            error
-                              ? "border-red-500/80 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                              : "border-zinc-800 focus:border-[#00f0ff] focus:ring-1 focus:ring-[#00f0ff]/20"
-                          } disabled:opacity-60 disabled:cursor-not-allowed`}
-                        />
-                      )}
-
-                      {/* 2. EMAIL */}
-                      {f.type === "email" && (
-                        <input
-                          id={`field_${f.name}`}
-                          type="email"
-                          autoComplete="email"
-                          placeholder={f.placeholder || "jane@example.com"}
-                          value={val || ""}
-                          onChange={(e) =>
-                            handleInputChange(f.name, e.target.value)
-                          }
-                          disabled={submitting}
-                          className={`w-full rounded-md border bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition-colors ${
-                            error
-                              ? "border-red-500/80 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                              : "border-zinc-800 focus:border-[#00f0ff] focus:ring-1 focus:ring-[#00f0ff]/20"
-                          } disabled:opacity-60 disabled:cursor-not-allowed`}
-                        />
-                      )}
-
-                      {/* 3. TEXTAREA */}
-                      {f.type === "textarea" && (
-                        <textarea
-                          id={`field_${f.name}`}
-                          rows={4}
-                          placeholder={
-                            f.placeholder ||
-                            "Type your detailed message or project brief..."
-                          }
-                          value={val || ""}
-                          onChange={(e) =>
-                            handleInputChange(f.name, e.target.value)
-                          }
-                          disabled={submitting}
-                          className={`w-full rounded-md border bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition-colors resize-y ${
-                            error
-                              ? "border-red-500/80 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                              : "border-zinc-800 focus:border-[#00f0ff] focus:ring-1 focus:ring-[#00f0ff]/20"
-                          } disabled:opacity-60 disabled:cursor-not-allowed`}
-                        />
-                      )}
-
-                      {/* 4. DATE */}
-                      {f.type === "date" && (
-                        <input
-                          id={`field_${f.name}`}
-                          type="date"
-                          value={val || ""}
-                          onChange={(e) =>
-                            handleInputChange(f.name, e.target.value)
-                          }
-                          disabled={submitting}
-                          className={`w-full rounded-md border bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition-colors ${
-                            error
-                              ? "border-red-500/80 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                              : "border-zinc-800 focus:border-[#00f0ff] focus:ring-1 focus:ring-[#00f0ff]/20"
-                          } disabled:opacity-60 disabled:cursor-not-allowed`}
-                        />
-                      )}
-
-                      {/* 5. DROPDOWN (SELECT) */}
-                      {f.type === "dropdown" && (
-                        <select
-                          id={`field_${f.name}`}
-                          value={val || ""}
-                          onChange={(e) =>
-                            handleInputChange(f.name, e.target.value)
-                          }
-                          disabled={submitting}
-                          className={`w-full rounded-md border bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition-colors ${
-                            error
-                              ? "border-red-500/80 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                              : "border-zinc-800 focus:border-[#00f0ff] focus:ring-1 focus:ring-[#00f0ff]/20"
-                          } disabled:opacity-60 disabled:cursor-not-allowed`}
+                      return (
+                        <div
+                          key={f.id || f.name}
+                          className={`space-y-1.5 ${isHalfWidth ? "" : "sm:col-span-2"}`}
                         >
-                          <option value="" className="text-zinc-500">
-                            {f.placeholder || "-- Select an option --"}
-                          </option>
-                          {(f.options || []).map((opt, i) => (
-                            <option
-                              key={i}
-                              value={typeof opt === "object" ? opt.value : opt}
-                            >
-                              {typeof opt === "object" ? opt.label : opt}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-
-                      {/* 6. RADIO GROUP */}
-                      {f.type === "radio" && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                          {(f.options || []).map((opt, i) => {
-                            const optVal =
-                              typeof opt === "object" ? opt.value : opt;
-                            const optLabel =
-                              typeof opt === "object" ? opt.label : opt;
-                            const isChecked = val === optVal;
-                            return (
-                              <label
-                                key={i}
-                                className={`flex items-center gap-2.5 p-3 rounded-lg border cursor-pointer transition-all ${
-                                  isChecked
-                                    ? "bg-[#00f0ff]/10 border-[#00f0ff] text-white"
-                                    : "bg-[#09090b] border-zinc-800 text-zinc-300 hover:border-zinc-700"
-                                }`}
-                              >
-                                <input
-                                  type="radio"
-                                  name={`radio_${f.name}`}
-                                  value={optVal}
-                                  checked={isChecked}
-                                  onChange={() =>
-                                    handleInputChange(f.name, optVal)
-                                  }
-                                  disabled={submitting}
-                                  className="w-4 h-4 accent-[#00f0ff]"
-                                />
-                                <span className="text-xs font-medium">
-                                  {optLabel}
-                                </span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {/* 7. CHECKBOX */}
-                      {f.type === "checkbox" && (
-                        <label className="flex items-start gap-3 p-3.5 rounded-lg border border-zinc-800 bg-[#09090b] cursor-pointer hover:border-zinc-700 transition-colors">
-                          <input
-                            id={`field_${f.name}`}
-                            type="checkbox"
-                            checked={Boolean(val)}
-                            onChange={(e) =>
-                              handleInputChange(f.name, e.target.checked)
-                            }
-                            disabled={submitting}
-                            className="mt-0.5 w-4 h-4 rounded accent-[#00f0ff] cursor-pointer"
-                          />
-                          <div className="flex-1 text-xs text-zinc-300 font-medium select-none">
-                            {f.placeholder || f.label || "I confirm and agree."}
-                          </div>
-                        </label>
-                      )}
-
-                      {/* 8. FILE UPLOAD */}
-                      {f.type === "file" && (
-                        <div>
-                          <input
-                            ref={(el) => (fileInputRefs.current[f.name] = el)}
-                            id={`field_${f.name}`}
-                            type="file"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) {
-                                if (file.size > 10 * 1024 * 1024) {
-                                  showToast.error(
-                                    "File size cannot exceed 10MB.",
-                                  );
-                                  e.target.value = "";
-                                  return;
-                                }
-                                handleFileChange(f.name, file);
-                              }
-                            }}
-                            disabled={submitting}
-                            className="hidden"
-                          />
-
-                          {files[f.name] ? (
-                            <div className="flex items-center justify-between p-3 rounded-lg border border-emerald-500/40 bg-emerald-500/5">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <Paperclip
-                                  size={16}
-                                  className="text-emerald-400 shrink-0"
-                                />
-                                <div className="min-w-0">
-                                  <p className="text-xs font-mono font-semibold text-zinc-200 truncate m-0">
-                                    {files[f.name].name}
-                                  </p>
-                                  <span className="text-[10px] text-zinc-400 font-mono">
-                                    {(
-                                      files[f.name].size /
-                                      (1024 * 1024)
-                                    ).toFixed(2)}{" "}
-                                    MB
-                                  </span>
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => removeFile(f.name)}
-                                disabled={submitting}
-                                className="p-1 rounded text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition-colors cursor-pointer"
-                                title="Remove file"
-                              >
-                                <X size={14} />
-                              </button>
-                            </div>
-                          ) : (
+                          {/* Label & Required indicator */}
+                          <div className="flex items-center justify-between gap-2">
                             <label
                               htmlFor={`field_${f.name}`}
-                              className={`flex flex-col items-center justify-center gap-2 p-5 rounded-lg border-2 border-dashed bg-[#09090b] hover:bg-zinc-900/50 cursor-pointer transition-all ${
-                                error
-                                  ? "border-red-500/80"
-                                  : "border-zinc-800 hover:border-[#00f0ff]/60"
-                              }`}
+                              className="block text-xs font-semibold text-primary"
                             >
-                              <Upload size={20} className="text-zinc-400" />
-                              <div className="text-center">
-                                <span className="text-xs font-mono font-medium text-[#00f0ff]">
-                                  Choose file to upload
-                                </span>
-                                <span className="text-xs text-zinc-500 block mt-0.5">
-                                  PDF, DOC, Images, Zip (Max 10MB)
-                                </span>
+                              {f.label || f.name}{" "}
+                              {f.required && (
+                                <span className="text-action">*</span>
+                              )}
+                            </label>
+                            {error && (
+                              <span className="font-mono text-[10px] text-red-600 flex items-center gap-1">
+                                <AlertCircle size={10} />
+                                {error}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Helper hint */}
+                          {f.helpText && (
+                            <p className="text-[11px] text-secondary leading-normal">
+                              {f.helpText}
+                            </p>
+                          )}
+
+                          {/* 1. TEXT, PHONE, NUMBER */}
+                          {(f.type === "text" ||
+                            f.type === "phone" ||
+                            f.type === "tel" ||
+                            f.type === "number") && (
+                            <input
+                              id={`field_${f.name}`}
+                              type={
+                                f.type === "phone" || f.type === "tel"
+                                  ? "tel"
+                                  : f.type === "number"
+                                    ? "number"
+                                    : "text"
+                              }
+                              placeholder={
+                                f.placeholder ||
+                                `Enter your ${(f.label || f.name).toLowerCase()}...`
+                              }
+                              value={val || ""}
+                              onChange={(e) =>
+                                handleInputChange(f.name, e.target.value)
+                              }
+                              disabled={submitting}
+                              className={inputBaseCls(error)}
+                            />
+                          )}
+
+                          {/* 2. EMAIL */}
+                          {f.type === "email" && (
+                            <input
+                              id={`field_${f.name}`}
+                              type="email"
+                              autoComplete="email"
+                              placeholder={f.placeholder || "jane@example.com"}
+                              value={val || ""}
+                              onChange={(e) =>
+                                handleInputChange(f.name, e.target.value)
+                              }
+                              disabled={submitting}
+                              className={inputBaseCls(error)}
+                            />
+                          )}
+
+                          {/* 3. TEXTAREA */}
+                          {f.type === "textarea" && (
+                            <textarea
+                              id={`field_${f.name}`}
+                              rows={4}
+                              placeholder={
+                                f.placeholder || "Tell me about your project..."
+                              }
+                              value={val || ""}
+                              onChange={(e) =>
+                                handleInputChange(f.name, e.target.value)
+                              }
+                              disabled={submitting}
+                              className={`${inputBaseCls(error)} resize-y`}
+                            />
+                          )}
+
+                          {/* 4. DATE */}
+                          {f.type === "date" && (
+                            <input
+                              id={`field_${f.name}`}
+                              type="date"
+                              value={val || ""}
+                              onChange={(e) =>
+                                handleInputChange(f.name, e.target.value)
+                              }
+                              disabled={submitting}
+                              className={inputBaseCls(error)}
+                            />
+                          )}
+
+                          {/* 5. DROPDOWN / SELECT */}
+                          {(f.type === "dropdown" || f.type === "select") && (
+                            <select
+                              id={`field_${f.name}`}
+                              value={val || ""}
+                              onChange={(e) =>
+                                handleInputChange(f.name, e.target.value)
+                              }
+                              disabled={submitting}
+                              className={inputBaseCls(error)}
+                            >
+                              {!f.options?.length && (
+                                <option value="">-- Select an option --</option>
+                              )}
+                              {(f.options || []).map((opt, i) => (
+                                <option
+                                  key={i}
+                                  value={
+                                    typeof opt === "object" ? opt.value : opt
+                                  }
+                                >
+                                  {typeof opt === "object" ? opt.label : opt}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+
+                          {/* 6. RADIO GROUP */}
+                          {f.type === "radio" && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                              {(f.options || []).map((opt, i) => {
+                                const optVal =
+                                  typeof opt === "object" ? opt.value : opt;
+                                const optLabel =
+                                  typeof opt === "object" ? opt.label : opt;
+                                const isChecked = val === optVal;
+                                return (
+                                  <label
+                                    key={i}
+                                    className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all ${
+                                      isChecked
+                                        ? "bg-action/10 border-action text-primary"
+                                        : "bg-canvas border-border text-secondary hover:border-action/50"
+                                    }`}
+                                  >
+                                    <input
+                                      type="radio"
+                                      name={`radio_${f.name}`}
+                                      value={optVal}
+                                      checked={isChecked}
+                                      onChange={() =>
+                                        handleInputChange(f.name, optVal)
+                                      }
+                                      disabled={submitting}
+                                      className="w-4 h-4 accent-[var(--color-accent)]"
+                                    />
+                                    <span className="text-xs font-medium">
+                                      {optLabel}
+                                    </span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {/* 7. CHECKBOX */}
+                          {f.type === "checkbox" && (
+                            <label className="flex items-start gap-3 p-3.5 rounded-xl border border-border bg-canvas cursor-pointer hover:border-action/50 transition-colors">
+                              <input
+                                id={`field_${f.name}`}
+                                type="checkbox"
+                                checked={Boolean(val)}
+                                onChange={(e) =>
+                                  handleInputChange(f.name, e.target.checked)
+                                }
+                                disabled={submitting}
+                                className="mt-0.5 w-4 h-4 rounded accent-[var(--color-accent)] cursor-pointer"
+                              />
+                              <div className="flex-1 text-xs text-primary font-medium select-none">
+                                {f.placeholder ||
+                                  f.label ||
+                                  "I confirm and agree."}
                               </div>
                             </label>
                           )}
+
+                          {/* 8. FILE UPLOAD */}
+                          {f.type === "file" && (
+                            <div>
+                              <input
+                                ref={(el) =>
+                                  (fileInputRefs.current[f.name] = el)
+                                }
+                                id={`field_${f.name}`}
+                                type="file"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    if (file.size > 10 * 1024 * 1024) {
+                                      showToast.error(
+                                        "File size cannot exceed 10MB.",
+                                      );
+                                      e.target.value = "";
+                                      return;
+                                    }
+                                    handleFileChange(f.name, file);
+                                  }
+                                }}
+                                disabled={submitting}
+                                className="hidden"
+                              />
+
+                              {files[f.name] ? (
+                                <div className="flex items-center justify-between p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/5">
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <Paperclip
+                                      size={16}
+                                      className="text-emerald-600 shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-mono font-semibold text-primary truncate m-0">
+                                        {files[f.name].name}
+                                      </p>
+                                      <span className="text-[10px] text-secondary font-mono">
+                                        {(
+                                          files[f.name].size /
+                                          (1024 * 1024)
+                                        ).toFixed(2)}{" "}
+                                        MB
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeFile(f.name)}
+                                    disabled={submitting}
+                                    className="p-1 rounded text-secondary hover:text-red-600 hover:bg-surface-alt transition-colors cursor-pointer"
+                                    title="Remove file"
+                                  >
+                                    <X size={14} />
+                                  </button>
+                                </div>
+                              ) : (
+                                <label
+                                  htmlFor={`field_${f.name}`}
+                                  className={`flex flex-col items-center justify-center gap-2 p-5 rounded-xl border-2 border-dashed bg-canvas hover:bg-surface-alt/60 cursor-pointer transition-all ${
+                                    error
+                                      ? "border-red-500/80"
+                                      : "border-border hover:border-action/60"
+                                  }`}
+                                >
+                                  <Upload
+                                    size={20}
+                                    className="text-secondary"
+                                  />
+                                  <div className="text-center">
+                                    <span className="text-xs font-mono font-medium text-action">
+                                      Choose file to upload
+                                    </span>
+                                    <span className="text-xs text-secondary block mt-0.5">
+                                      PDF, DOC, Images, Zip (Max 10MB)
+                                    </span>
+                                  </div>
+                                </label>
+                              )}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      );
+                    })}
+
+                    {/* Submit Action Button */}
+                    <div className="sm:col-span-2 pt-2">
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-action px-6 py-3 text-sm font-semibold text-canvas shadow-sm hover:bg-action-hover transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {submitting ? (
+                          <>
+                            <Loader2
+                              size={16}
+                              className="animate-spin text-canvas"
+                            />
+                            <span>Submitting Inquiry...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>
+                              {form.submitButtonText || "Send inquiry"}
+                            </span>
+                            <Send size={14} />
+                          </>
+                        )}
+                      </button>
                     </div>
-                  );
-                })}
-
-                {/* Submit Action Button */}
-                <div className="pt-4">
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full inline-flex items-center justify-center gap-2.5 rounded-sm border border-[#00f0ff] bg-[#00f0ff] px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[#09090b] shadow-[0_0_20px_rgba(0,240,255,0.25)] hover:bg-[#00f0ff]/90 hover:shadow-[0_0_28px_rgba(0,240,255,0.4)] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2
-                          size={16}
-                          className="animate-spin text-[#09090b]"
-                        />
-                        <span>Submitting Response...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>{form.submitButtonText || "Submit Inquiry"}</span>
-                        <Send size={14} />
-                      </>
-                    )}
-                  </button>
+                  </form>
                 </div>
-              </form>
+              )}
             </div>
-          )}
-        </div>
-
-        {/* Footer info */}
-        {!isEmbed && (
-          <div className="mt-8 text-center text-[11px] font-mono text-zinc-500">
-            Secure submission managed by Ashish Sahu Portfolio Platform &bull;
-            All responses saved directly to database
           </div>
-        )}
+        </div>
       </div>
+
+      {!isEmbed && <PortfolioFooter />}
     </div>
   );
 }

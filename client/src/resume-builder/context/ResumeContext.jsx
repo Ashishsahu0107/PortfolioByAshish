@@ -8,6 +8,7 @@ import {
 } from "react";
 import { sampleResumeData, emptyResumeData } from "../sampleData";
 import { resumeApi } from "../../services/api";
+import { usePortfolioSync } from "../../hooks/usePortfolioSync";
 import { showToast, toast } from "../../utils/toast";
 
 const STORAGE_KEY = "fullstack-resume-builder-data-v2";
@@ -69,6 +70,9 @@ export function ResumeProvider({ children }) {
   useEffect(() => {
     fetchBackendApproved(true);
   }, [fetchBackendApproved]);
+
+  // Live sync across tabs & components without page refresh
+  usePortfolioSync(() => fetchBackendApproved(true), "resume");
 
   // Sync to localStorage as offline cache
   useEffect(() => {

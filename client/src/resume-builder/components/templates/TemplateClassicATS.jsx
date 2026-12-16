@@ -13,7 +13,7 @@ export default function TemplateClassicATS({ data }) {
   const hasSkills = Object.values(skills).some((arr) => arr && arr.length > 0);
 
   return (
-    <div className="w-full bg-white text-black font-serif p-8 sm:p-12 text-[12.5px] leading-relaxed shadow-sm">
+    <div className="w-full bg-white text-black font-serif p-8 sm:p-12 text-[12.5px] leading-relaxed">
       {/* Header */}
       <header className="text-center border-b border-black pb-4 mb-4">
         <h1 className="text-3xl sm:text-4xl font-bold tracking-normal uppercase text-black">
@@ -121,6 +121,12 @@ export default function TemplateClassicATS({ data }) {
               <p>
                 <strong>Tools & Platforms:</strong>{" "}
                 {skills.toolsDevOps.join(", ")}
+              </p>
+            )}
+            {skills.coreConcepts && skills.coreConcepts.length > 0 && (
+              <p>
+                <strong>Core CS Concepts:</strong>{" "}
+                {skills.coreConcepts.join(", ")}
               </p>
             )}
           </div>

@@ -16,7 +16,7 @@ export default function TemplateEditorial({ data }) {
   const hasSkills = Object.values(skills).some((arr) => arr && arr.length > 0);
 
   return (
-    <div className="w-full bg-[#FAF9F6] text-[#1E201E] font-sans p-8 sm:p-12 text-[12.5px] leading-relaxed shadow-sm">
+    <div className="w-full bg-[#FAF9F6] text-[#1E201E] font-sans p-8 sm:p-12 text-[12.5px] leading-relaxed">
       {/* Editorial Header */}
       <header className="border-b-2 border-[#24483A] pb-5 mb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
@@ -153,12 +153,22 @@ export default function TemplateEditorial({ data }) {
               </p>
             )}
             {skills.toolsDevOps && skills.toolsDevOps.length > 0 && (
-              <p className="sm:col-span-2">
+              <p>
                 <strong className="text-[#171717] font-semibold">
                   Tools & Infrastructure:{" "}
                 </strong>
                 <span className="text-[#4A4D46]">
                   {skills.toolsDevOps.join(", ")}
+                </span>
+              </p>
+            )}
+            {skills.coreConcepts && skills.coreConcepts.length > 0 && (
+              <p>
+                <strong className="text-[#171717] font-semibold">
+                  Core CS Concepts:{" "}
+                </strong>
+                <span className="text-[#4A4D46]">
+                  {skills.coreConcepts.join(", ")}
                 </span>
               </p>
             )}

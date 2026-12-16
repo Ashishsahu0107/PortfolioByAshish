@@ -10,12 +10,12 @@ export const RESUME_TEMPLATES = [
   {
     id: "modern",
     name: "Modern",
-    tagline: "Modern Blue & Balanced",
+    tagline: "Classic Serif & 2-Column Skills",
     badge: "Recommended",
     badgeColor: "bg-blue-100 text-blue-700 border-blue-200",
     description:
-      "Vibrant blue accents, modern typography, badge skills, and clear timeline hierarchy.",
-    accent: "#2563eb",
+      "Crisp serif typography, centered contact header, 2-column technical skills, and structured ATS sections.",
+    accent: "#111827",
     Component: TemplateModern,
   },
   {

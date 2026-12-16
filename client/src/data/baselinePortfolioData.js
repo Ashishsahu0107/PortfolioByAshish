@@ -244,24 +244,6 @@ export const BASELINE_PORTFOLIO = {
           level: 75,
           icon: "Binary",
         },
-        {
-          name: "IoT",
-          description: "Internet of Things",
-          level: 70,
-          icon: "Radio",
-        },
-        {
-          name: "Cloud Computing",
-          description: "Cloud infrastructure basics",
-          level: 68,
-          icon: "Cloud",
-        },
-        {
-          name: "Computer Vision",
-          description: "Image processing & ML",
-          level: 65,
-          icon: "Eye",
-        },
       ],
       order: 4,
     },
@@ -367,8 +349,9 @@ export const BASELINE_PORTFOLIO = {
       id: "exp_1",
       type: "education",
       title: "B.Tech in Computer Science and Engineering",
-      organization: "Bansal Institute of Science and Technology, Bhopal",
-      location: "Bhopal, Madhya Pradesh, India",
+      organization:
+        "Shri Rama Krishna College of Engineering, Science and Management",
+      location: "Satna, Madhya Pradesh, India",
       period: "2022 - 2026",
       status: "Currently Pursuing (Final Year)",
       description:

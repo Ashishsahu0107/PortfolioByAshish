@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Plus,
   Save,
@@ -807,15 +808,41 @@ function FormPreviewModal({ form, onClose }) {
  * Main AdminFormBuilder Component
  */
 export default function AdminFormBuilder() {
-  const [activeTab, setActiveTab] = useState("templates"); // 'templates' | 'submissions'
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const updateParam = useCallback(
+    (key, value, defaultVal) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (!value || value === defaultVal) next.delete(key);
+          else next.set(key, value);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const urlTab = searchParams.get("tab");
+  const activeTab =
+    urlTab === "templates" || urlTab === "submissions" ? urlTab : "templates";
+  const setActiveTab = (tab) => updateParam("tab", tab, "templates");
+
   const [forms, setForms] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Submissions search and filter state
-  const [selectedFormFilter, setSelectedFormFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortOrder, setSortOrder] = useState("newest");
+  // Submissions search and filter state persisted via URL params
+  const selectedFormFilter = searchParams.get("form") || "all";
+  const setSelectedFormFilter = (val) => updateParam("form", val, "all");
+
+  const searchQuery = searchParams.get("q") || "";
+  const setSearchQuery = (val) => updateParam("q", val, "");
+
+  const sortOrder = searchParams.get("sort") === "oldest" ? "oldest" : "newest";
+  const setSortOrder = (val) => updateParam("sort", val, "newest");
 
   // Modals state
   const editModal = useModal();

@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowDown,
   ArrowDownRight,
   Download,
   Flag,
   GraduationCap,
-  Sparkles,
 } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -239,10 +239,10 @@ export default function PortfolioHero() {
 
           {/* Dual Action CTAs (View Work + 1-Click Download Resume) */}
           <div className="hero-actions mb-8 flex flex-wrap items-center gap-3.5">
-            <a className={primaryButton} href="#projects">
+            <Link className={primaryButton} to="/form/contact">
               <span>View My Work</span>
               <ArrowDownRight size={16} />
-            </a>
+            </Link>
             <button
               type="button"
               id="hero-resume-btn"
@@ -332,14 +332,6 @@ export default function PortfolioHero() {
               </span>
             </div>
 
-            {/* Floating Handwritten Annotation Note */}
-            <div className="absolute -top-3 -right-1 sm:-top-4 sm:-right-2 z-20 flex items-center gap-1.5 rounded-md border border-border bg-surface/95 px-2.5 py-1 sm:px-3 sm:py-1.5 font-handwriting text-[12px] sm:text-[15px] font-semibold text-action shadow-lg backdrop-blur-xs max-w-[190px] sm:max-w-none">
-              <Sparkles size={13} className="text-action shrink-0" />
-              <span className="truncate sm:whitespace-normal">
-                Turning Ideas into Products
-              </span>
-            </div>
-
             {/* Floating Syntax Highlighted Code Card (`developer.ts`) */}
             <div className="hero-floating-code absolute -bottom-4 -left-3 sm:-bottom-6 sm:-left-6 z-20 w-[190px] sm:w-[230px] rounded-lg border border-border bg-canvas/95 p-2.5 sm:p-3.5 shadow-xl backdrop-blur-md">
               <div className="mb-1.5 sm:mb-2 flex items-center gap-1.5 border-b border-border/60 pb-1 sm:pb-1.5">
@@ -372,15 +364,6 @@ export default function PortfolioHero() {
 
           {/* Quick Tech Stack Row */}
           <div className="mt-8 flex w-full max-w-[390px] flex-col gap-2">
-            <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-wider text-secondary">
-              <span>Core Stack</span>
-              <a
-                href="#skills"
-                className="text-action underline-offset-2 hover:underline"
-              >
-                All Skills →
-              </a>
-            </div>
             <div className="grid grid-cols-4 gap-2">
               {coreStack.slice(0, 4).map((tech) => (
                 <div

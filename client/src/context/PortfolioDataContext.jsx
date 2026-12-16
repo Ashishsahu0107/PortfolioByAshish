@@ -63,14 +63,6 @@ export const DEFAULT_BUILTIN_SECTIONS = [
     enabled: true,
     order: 5,
   },
-  {
-    id: "contact",
-    slug: "contact",
-    name: "Contact",
-    type: "builtin",
-    enabled: true,
-    order: 6,
-  },
 ];
 
 /**
@@ -110,6 +102,7 @@ export function setStoredPortfolioBundle(bundle) {
 }
 
 const PortfolioDataContext = createContext(null);
+let inFlightBundlePromise = null;
 
 export function PortfolioDataProvider({ children }) {
   // Synchronous cache hydration on frame 0 (instant first paint)
@@ -121,31 +114,43 @@ export function PortfolioDataProvider({ children }) {
   const [lastUpdated, setLastUpdated] = useState(() => Date.now());
 
   const refreshBundle = useCallback(async (silent = true) => {
-    try {
-      let res = null;
-      // If index.html already started prefetching in <head>, consume that promise first
-      if (
-        typeof window !== "undefined" &&
-        window.__PORTFOLIO_BUNDLE_PROMISE__
-      ) {
-        res = await window.__PORTFOLIO_BUNDLE_PROMISE__;
-        window.__PORTFOLIO_BUNDLE_PROMISE__ = null;
-      }
-
-      if (!res || !res.success) {
-        res = await portfolioApi.getBundle();
-      }
-
-      if (res && res.success && res.data) {
-        setBundle(res.data);
-        setStoredPortfolioBundle(res.data);
-        setLastUpdated(Date.now());
-      }
-    } catch (err) {
-      console.warn("[PortfolioDataProvider] Dynamic sync notice:", err.message);
-    } finally {
-      setLoading(false);
+    if (inFlightBundlePromise) {
+      return inFlightBundlePromise;
     }
+
+    inFlightBundlePromise = (async () => {
+      try {
+        let res = null;
+        // If index.html already started prefetching in <head>, consume that promise first
+        if (
+          typeof window !== "undefined" &&
+          window.__PORTFOLIO_BUNDLE_PROMISE__
+        ) {
+          res = await window.__PORTFOLIO_BUNDLE_PROMISE__;
+          window.__PORTFOLIO_BUNDLE_PROMISE__ = null;
+        }
+
+        if (!res || !res.success) {
+          res = await portfolioApi.getBundle();
+        }
+
+        if (res && res.success && res.data) {
+          setBundle(res.data);
+          setStoredPortfolioBundle(res.data);
+          setLastUpdated(Date.now());
+        }
+      } catch (err) {
+        console.warn(
+          "[PortfolioDataProvider] Dynamic sync notice:",
+          err.message,
+        );
+      } finally {
+        setLoading(false);
+        inFlightBundlePromise = null;
+      }
+    })();
+
+    return inFlightBundlePromise;
   }, []);
 
   // Background revalidation on mount
@@ -158,16 +163,18 @@ export function PortfolioDataProvider({ children }) {
     const handleSync = () => {
       refreshBundle(true);
     };
-
-    window.addEventListener("portfolio_updated", handleSync);
-    window.addEventListener("storage", (e) => {
+    const handleStorage = (e) => {
       if (e.key === "portfolio_sync_timestamp") {
         refreshBundle(true);
       }
-    });
+    };
+
+    window.addEventListener("portfolio_updated", handleSync);
+    window.addEventListener("storage", handleStorage);
 
     return () => {
       window.removeEventListener("portfolio_updated", handleSync);
+      window.removeEventListener("storage", handleStorage);
     };
   }, [refreshBundle]);
 

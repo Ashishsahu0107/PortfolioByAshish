@@ -4,15 +4,14 @@ import PortfolioSkills from "../components/PortfolioSkills";
 import PortfolioProjects from "../components/PortfolioProjects";
 import PortfolioProcess from "../components/PortfolioProcess";
 import PortfolioExperience from "../components/PortfolioExperience";
-import PortfolioContact from "../components/PortfolioContact";
 import PortfolioFooter from "../components/PortfolioFooter";
 import {
   contentWidth,
   sectionSurface,
   eyebrow,
   sectionLede,
+  sectionTitle,
 } from "../components/portfolioStyles";
-import { usePortfolioSync } from "../hooks/usePortfolioSync";
 import { usePortfolioSections } from "../context/PortfolioDataContext";
 
 // Built-in section component mapping
@@ -24,7 +23,6 @@ const SECTION_COMPONENTS = {
   projects: PortfolioProjects,
   process: PortfolioProcess,
   experience: PortfolioExperience,
-  contact: PortfolioContact,
 };
 
 // Generic custom section renderer for dynamic user-created sections
@@ -40,7 +38,7 @@ function DynamicCustomSection({ section }) {
           <span className="text-action font-mono">0{section.order || 8}</span>{" "}
           {section.name}
         </p>
-        <h2 className="mb-3 sm:mb-4 mt-4 sm:mt-6 font-serif text-[clamp(28px,7.5vw,56px)] font-bold text-primary break-words">
+        <h2 className={`${sectionTitle} mb-3 sm:mb-4`}>
           {content.heading || section.name}
         </h2>
         {content.subheading && (
@@ -68,10 +66,7 @@ function DynamicCustomSection({ section }) {
 }
 
 export default function Home() {
-  const { sections, refreshSections } = usePortfolioSections();
-
-  // Real-time synchronization whenever sections are enabled, disabled, reordered, or added in Admin
-  usePortfolioSync(refreshSections, "sections");
+  const { sections } = usePortfolioSections();
 
   if (!sections || sections.length === 0) {
     return (

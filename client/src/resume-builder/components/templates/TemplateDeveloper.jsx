@@ -16,7 +16,7 @@ export default function TemplateDeveloper({ data }) {
   const hasSkills = Object.values(skills).some((arr) => arr && arr.length > 0);
 
   return (
-    <div className="w-full bg-white text-zinc-900 font-sans p-8 sm:p-10 text-[12.5px] leading-normal shadow-sm">
+    <div className="w-full bg-white text-zinc-900 font-sans p-8 sm:p-10 text-[12.5px] leading-normal">
       {/* Dev Terminal Header */}
       <header className="rounded-lg bg-zinc-900 text-white p-6 shadow-md mb-6 border border-zinc-800">
         <div className="flex items-center justify-between border-b border-zinc-800 pb-3 mb-3">
@@ -26,7 +26,13 @@ export default function TemplateDeveloper({ data }) {
             <span className="size-3 rounded-full bg-emerald-500 inline-block" />
             <span className="ml-2 font-mono text-xs text-zinc-400 flex items-center gap-1.5">
               <Terminal size={12} className="text-emerald-400" />
-              <span>~/ashish-sahu/fullstack-resume.sh</span>
+              <span>
+                ~/
+                {(personalInfo.fullName || "developer")
+                  .toLowerCase()
+                  .replace(/\s+/g, "-")}
+                /resume.sh
+              </span>
             </span>
           </div>
           <span className="font-mono text-[10px] text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30">
@@ -191,7 +197,7 @@ export default function TemplateDeveloper({ data }) {
             )}
 
             {skills.toolsDevOps && skills.toolsDevOps.length > 0 && (
-              <div className="bg-zinc-50 p-2.5 rounded border border-zinc-200/60 sm:col-span-2">
+              <div className="bg-zinc-50 p-2.5 rounded border border-zinc-200/60">
                 <span className="font-mono font-bold text-purple-700 text-[11px] block mb-1">
                   DevOps, Cloud & Tooling:
                 </span>
@@ -200,6 +206,24 @@ export default function TemplateDeveloper({ data }) {
                     <span
                       key={i}
                       className="inline-block rounded bg-purple-50 border border-purple-200/50 px-1.5 py-0.5 font-mono text-[11px] text-purple-800"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {skills.coreConcepts && skills.coreConcepts.length > 0 && (
+              <div className="bg-zinc-50 p-2.5 rounded border border-zinc-200/60">
+                <span className="font-mono font-bold text-cyan-700 text-[11px] block mb-1">
+                  Core CS Concepts:
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {skills.coreConcepts.map((item, i) => (
+                    <span
+                      key={i}
+                      className="inline-block rounded bg-cyan-50 border border-cyan-200/50 px-1.5 py-0.5 font-mono text-[11px] text-cyan-800"
                     >
                       {item}
                     </span>

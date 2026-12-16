@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { config } from "../config/env.js";
-import { getResolvedMongoUri } from "./mongodb.js";
+import { getResolvedMongoUri, connectMongooseWithFallback } from "./mongodb.js";
 import {
   UserModel,
   DeveloperModel,
@@ -12,7 +12,6 @@ import {
   SectionModel,
   FormModel,
   SubmissionModel,
-  MessageModel,
   ResumeModel,
 } from "./schemas.js";
 import {
@@ -33,7 +32,7 @@ async function runMongoDBSeed() {
   console.log(`Connecting to: ${uri}`);
   console.log("==========================================");
 
-  await mongoose.connect(uri);
+  await connectMongooseWithFallback(uri);
   console.log("Connected to MongoDB:", mongoose.connection.name);
 
   // Clear existing collections (preserving registered users)
@@ -46,7 +45,6 @@ async function runMongoDBSeed() {
     SectionModel.deleteMany({}),
     FormModel.deleteMany({}),
     SubmissionModel.deleteMany({}),
-    MessageModel.deleteMany({}),
     ResumeModel.deleteMany({}),
   ]);
   console.log("[SEED] Cleared existing content collections.");

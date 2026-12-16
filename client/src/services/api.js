@@ -60,9 +60,17 @@ async function request(endpoint, options = {}) {
       throw error;
     }
 
-    // Trigger instant real-time synchronization across all portfolio components & tabs
+    // Trigger instant real-time synchronization for content mutations only (skip auth & public form/contact submissions)
     const method = (options.method || "GET").toUpperCase();
-    if (method !== "GET" && typeof window !== "undefined") {
+    const isNonContentMutation =
+      endpoint.startsWith("/auth/") ||
+      /^\/forms\/[^/]+\/submit$/.test(endpoint);
+
+    if (
+      method !== "GET" &&
+      !isNonContentMutation &&
+      typeof window !== "undefined"
+    ) {
       const eventDetail = { endpoint, method, timestamp: Date.now() };
       window.dispatchEvent(
         new CustomEvent("portfolio_updated", { detail: eventDetail }),
@@ -70,6 +78,13 @@ async function request(endpoint, options = {}) {
       try {
         localStorage.setItem("portfolio_sync_timestamp", String(Date.now()));
       } catch {}
+      if (typeof BroadcastChannel !== "undefined") {
+        try {
+          const ch = new BroadcastChannel("portfolio_realtime_sync");
+          ch.postMessage(eventDetail);
+          ch.close();
+        } catch {}
+      }
     }
 
     return data;
@@ -405,47 +420,6 @@ export const formsApi = {
   },
   deleteSubmission: async (submissionId) => {
     const res = await request(`/forms/submissions/${submissionId}`, {
-      method: "DELETE",
-    });
-    return res;
-  },
-};
-
-// -------------------------------------------------------------
-// Contact & Messages API
-// -------------------------------------------------------------
-export const contactApi = {
-  getInfo: async () => {
-    const res = await request("/contact");
-    return res.data;
-  },
-  updateInfo: async (payload) => {
-    const res = await request("/contact", {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    });
-    return res;
-  },
-  sendMessage: async (payload) => {
-    const res = await request("/contact/send", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-    return res;
-  },
-  getMessages: async () => {
-    const res = await request("/contact/messages");
-    return res;
-  },
-  markRead: async (id, read = true) => {
-    const res = await request(`/contact/messages/${id}/read`, {
-      method: "PUT",
-      body: JSON.stringify({ read }),
-    });
-    return res;
-  },
-  deleteMessage: async (id) => {
-    const res = await request(`/contact/messages/${id}`, {
       method: "DELETE",
     });
     return res;

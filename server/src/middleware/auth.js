@@ -15,7 +15,9 @@ export async function authMiddleware(req, res, next) {
     const token = authHeader.split(" ")[1];
     let decoded;
     try {
-      decoded = jwt.verify(token, config.jwtSecret);
+      decoded = jwt.verify(token, config.jwtSecret, {
+        algorithms: ["HS256"],
+      });
     } catch (jwtErr) {
       if (jwtErr.name === "TokenExpiredError") {
         return res.status(401).json({
@@ -47,6 +49,13 @@ export async function authMiddleware(req, res, next) {
       });
     }
 
+    if (String(user.role || "").toLowerCase() !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: Administrator privileges are required.",
+      });
+    }
+
     // Attach user to request (omit password hash)
     req.user = {
       id: user.id || user._id?.toString(),
@@ -60,7 +69,6 @@ export async function authMiddleware(req, res, next) {
     return res.status(500).json({
       success: false,
       message: "Authentication verification failed.",
-      error: err.message,
     });
   }
 }

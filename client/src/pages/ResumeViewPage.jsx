@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Download, Printer, ZoomIn, ZoomOut } from "lucide-react";
 import {
@@ -20,8 +20,21 @@ function ResumeViewContent() {
     isExporting,
     setIsExporting,
   } = useResume();
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoom] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("resume_view_zoom");
+      return saved ? Number(saved) || 100 : 100;
+    } catch {
+      return 100;
+    }
+  });
   const navigate = useNavigate();
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("resume_view_zoom", String(zoom));
+    } catch {}
+  }, [zoom]);
 
   const handleDownload = async () => {
     const el = document.getElementById("resume-a4-document");
@@ -57,7 +70,7 @@ function ResumeViewContent() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-100 flex flex-col font-sans text-zinc-900">
+    <div className="min-h-screen bg-zinc-100 flex flex-col font-sans text-zinc-900 print:min-h-0 print:bg-white">
       {/* Top Floating Action Bar (Hidden when Printing) */}
       <header className="sticky top-0 z-50 border-b border-zinc-200 bg-white/95 px-4 py-3 shadow-xs backdrop-blur-md print:hidden">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
@@ -157,18 +170,18 @@ function ResumeViewContent() {
       </header>
 
       {/* Main Document Display */}
-      <main className="flex-1 flex justify-center items-start p-4 sm:p-10 overflow-auto">
+      <main className="flex-1 flex justify-center items-start p-4 sm:p-10 overflow-auto print:p-0 print:m-0 print:overflow-visible print:block">
         <div
           style={{
             transform: `scale(${zoom / 100})`,
             transformOrigin: "top center",
             transition: "transform 0.15s ease-out",
           }}
-          className="pb-20 print:p-0 print:m-0 print:transform-none"
+          className="pb-20 print-reset-transform print:p-0 print:m-0"
         >
           <div
             id="resume-a4-document"
-            className="w-[794px] min-h-[1123px] bg-white rounded-sm shadow-2xl ring-1 ring-zinc-900/5 print:shadow-none print:ring-0 print:w-full print:m-0 overflow-hidden"
+            className="w-[794px] min-h-[1123px] bg-white rounded-sm shadow-2xl ring-1 ring-zinc-900/5 print:shadow-none print:ring-0 print:w-[210mm] print:min-h-0 print:m-0 overflow-visible"
           >
             {renderActiveTemplate()}
           </div>

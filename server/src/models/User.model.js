@@ -7,8 +7,12 @@ export const UserModel = {
     return cleanDocs(users);
   },
 
+  async countAdmins() {
+    return User.countDocuments({ role: "admin" });
+  },
+
   async findByEmail(email) {
-    if (!email) return null;
+    if (typeof email !== "string" || !email.trim()) return null;
     const cleanEmail = email.trim().toLowerCase();
     const user = await User.findOne({ email: cleanEmail }).lean();
     return cleanDoc(user);

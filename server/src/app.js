@@ -2,6 +2,11 @@ import express from "express";
 import cors from "cors";
 import { config } from "./config/env.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import {
+  securityHeaders,
+  sanitizeRequest,
+  apiLimiter,
+} from "./middleware/security.js";
 
 // Routes
 import authRoutes from "./routes/auth.routes.js";
@@ -12,21 +17,39 @@ import projectsRoutes from "./routes/projects.routes.js";
 import experienceRoutes from "./routes/experience.routes.js";
 import sectionsRoutes from "./routes/sections.routes.js";
 import formsRoutes from "./routes/forms.routes.js";
-import contactRoutes from "./routes/contact.routes.js";
 import overviewRoutes from "./routes/overview.routes.js";
 import resumeRoutes from "./routes/resume.routes.js";
 import bundleRoutes from "./routes/bundle.routes.js";
 
 const app = express();
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+// Global Security Headers & Rate Limiting
+app.use(securityHeaders);
+app.use("/api", (req, res, next) => {
+  if (req.path === "/health") return next();
+  return apiLimiter(req, res, next);
+});
 
 // Middleware
+const extraOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 const allowedOrigins = [
   config.clientUrl,
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "http://localhost:3000",
   "https://iamashish.vercel.app",
-];
+  ...extraOrigins,
+  ...(process.env.NODE_ENV !== "production"
+    ? [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+      ]
+    : []),
+].filter(Boolean);
 
 app.use(
   cors({
@@ -35,8 +58,7 @@ app.use(
       if (!origin) return callback(null, true);
       if (
         allowedOrigins.includes(origin) ||
-        process.env.NODE_ENV !== "production" ||
-        origin.endsWith(".vercel.app")
+        process.env.NODE_ENV !== "production"
       ) {
         return callback(null, true);
       }
@@ -64,13 +86,25 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-app.use(express.json({ limit: "15mb" }));
-app.use(express.urlencoded({ extended: true, limit: "15mb" }));
-app.use("/uploads", express.static(uploadsDir));
+app.use(express.json({ limit: "2mb" }));
+app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+app.use(sanitizeRequest);
+app.use(
+  "/uploads",
+  (_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", "default-src 'none'");
+    next();
+  },
+  express.static(uploadsDir),
+);
 
-// Root status endpoint
-app.get("/", (req, res) => {
-  res.json({
+// Root status endpoint (only when not serving a built SPA bundle)
+app.get("/", (req, res, next) => {
+  if (fs.existsSync(clientIndexHtml)) {
+    return next();
+  }
+  return res.json({
     success: true,
     message: "Portfolio API Server is operational.",
     health: "/api/health",
@@ -98,7 +132,6 @@ app.use("/api/projects", projectsRoutes);
 app.use("/api/experience", experienceRoutes);
 app.use("/api/sections", sectionsRoutes);
 app.use("/api/forms", formsRoutes);
-app.use("/api/contact", contactRoutes);
 app.use("/api/overview", overviewRoutes);
 app.use("/api/resumes", resumeRoutes);
 app.use("/api/resume", resumeRoutes);
@@ -112,6 +145,20 @@ app.all("/api/*", (req, res) => {
     message: `API endpoint ${req.method} ${req.originalUrl} not found.`,
   });
 });
+
+// SPA Fallback: serve built client bundle for nested frontend routes when present
+const clientDistDir = path.resolve(__dirname, "../../client/dist");
+const clientIndexHtml = path.join(clientDistDir, "index.html");
+
+if (fs.existsSync(clientIndexHtml)) {
+  app.use(express.static(clientDistDir));
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api/") || req.path.startsWith("/uploads/")) {
+      return next();
+    }
+    return res.sendFile(clientIndexHtml);
+  });
+}
 
 // Centralized Error Handling
 app.use(errorHandler);

@@ -1,6 +1,5 @@
 import { useRef, useMemo } from "react";
 import {
-  ArrowUpRight,
   Code2,
   Cpu,
   Database,
@@ -17,9 +16,8 @@ import {
   contentWidth,
   eyebrow,
   sectionSurface,
-  textLink,
+  sectionTitle,
 } from "./portfolioStyles";
-import { useResumeModal } from "../resume-builder/context/ResumeModalContext";
 import { usePortfolioAbout } from "../context/PortfolioDataContext";
 
 const iconMap = {
@@ -38,7 +36,6 @@ export default function PortfolioAbout() {
   const { about: contextAbout, loading: contextLoading } = usePortfolioAbout();
   const sectionRef = useRef(null);
   useGsapReveal(sectionRef);
-  const { openResumeModal } = useResumeModal();
 
   const aboutData = useMemo(() => {
     return {
@@ -59,7 +56,6 @@ export default function PortfolioAbout() {
 
   const bioText = aboutData?.bio || developer?.bio || "";
   const philosophyText = aboutData?.philosophy || developer?.philosophy || "";
-  const githubLink = aboutData?.github || developer?.github || "";
   const focusAreas = aboutData?.focusAreas || [];
   const stats = aboutData?.stats || developer?.stats || [];
 
@@ -83,7 +79,7 @@ export default function PortfolioAbout() {
           {/* Left Column (7 cols): Editorial Headline & Narrative */}
           <div className="reveal lg:col-span-7">
             <h2
-              className="mb-4 sm:mb-6 font-serif text-[clamp(26px,6.5vw,60px)] sm:text-[clamp(36px,4.5vw,60px)] font-bold leading-[1.12] sm:leading-[1.08] text-primary break-words"
+              className={`${sectionTitle} mt-0 mb-4 sm:mb-6`}
               id="about-title"
             >
               {philosophyText ? (
@@ -108,28 +104,6 @@ export default function PortfolioAbout() {
                   No biography details added in database.
                 </p>
               )}
-            </div>
-
-            <div className="mt-8 flex flex-wrap items-center gap-6">
-              {githubLink && (
-                <a
-                  className={textLink}
-                  href={githubLink}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <span>Inspect my GitHub commits</span>
-                  <ArrowUpRight size={16} />
-                </a>
-              )}
-              <button
-                type="button"
-                className={`${textLink} cursor-pointer inline-flex items-center gap-1.5`}
-                onClick={() => openResumeModal()}
-              >
-                <span>Resume PDF</span>
-                <ArrowUpRight size={16} />
-              </button>
             </div>
           </div>
 

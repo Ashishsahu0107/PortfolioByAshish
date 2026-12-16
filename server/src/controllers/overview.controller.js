@@ -6,7 +6,6 @@ import { ExperienceModel } from "../models/Experience.model.js";
 import { SectionModel } from "../models/Section.model.js";
 import { FormModel } from "../models/Form.model.js";
 import { SubmissionModel } from "../models/Submission.model.js";
-import { MessageModel } from "../models/Message.model.js";
 
 export async function getOverviewStats(req, res, next) {
   try {
@@ -19,7 +18,6 @@ export async function getOverviewStats(req, res, next) {
       sections,
       forms,
       submissions,
-      messages,
     ] = await Promise.all([
       DeveloperModel.get(),
       AboutModel.get(),
@@ -29,7 +27,6 @@ export async function getOverviewStats(req, res, next) {
       SectionModel.findAll({ includeAll: true }),
       FormModel.findAll(),
       SubmissionModel.findAll(),
-      MessageModel.findAll(),
     ]);
 
     const totalSkills = Array.isArray(skills)
@@ -42,10 +39,6 @@ export async function getOverviewStats(req, res, next) {
 
     const featuredProjects = Array.isArray(projects)
       ? projects.filter((p) => p.featured).length
-      : 0;
-
-    const unreadMessages = Array.isArray(messages)
-      ? messages.filter((m) => !m.read).length
       : 0;
 
     const activeSections = Array.isArray(sections)
@@ -72,8 +65,8 @@ export async function getOverviewStats(req, res, next) {
           activeSections,
           forms: forms?.length || 0,
           submissions: submissions?.length || 0,
-          messages: messages?.length || 0,
-          unreadMessages,
+          messages: 0,
+          unreadMessages: 0,
         },
         system: {
           status: "healthy",

@@ -1,18 +1,17 @@
-import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   FileText,
   CheckCircle2,
-  ShieldCheck,
   Eye,
   Download,
-  ExternalLink,
   Sparkles,
-  Save,
   RotateCcw,
   Loader2,
   ZoomIn,
   ZoomOut,
+  Maximize2,
+  X,
   Layout,
   Briefcase,
   User,
@@ -31,6 +30,7 @@ import {
   textareaCls,
 } from "../adminUtils";
 import { resumeApi } from "../../services/api";
+import { usePortfolioSync } from "../../hooks/usePortfolioSync";
 import {
   RESUME_TEMPLATES,
   getTemplateById,
@@ -38,58 +38,202 @@ import {
 } from "../../resume-builder/templatesRegistry";
 import { sampleResumeData } from "../../resume-builder/sampleData";
 import { exportResumeToPdf } from "../../resume-builder/utils/pdfExport";
+import { exportResumeToDocx } from "../../resume-builder/utils/docxExport";
+import ExportFormatModal from "../../resume-builder/components/ExportFormatModal";
+
+const VALID_RESUME_TABS = ["gallery", "preview", "editor"];
+
+const TEMPLATE_TOP_HIGHLIGHTS = {
+  modern: { color: "#3b82f6", glow: "rgba(59, 130, 246, 0.14)" },
+  minimal: { color: "#d4d4d8", glow: "rgba(212, 212, 216, 0.10)" },
+  professional: { color: "#6366f1", glow: "rgba(99, 102, 241, 0.14)" },
+  developer: { color: "#10b981", glow: "rgba(16, 185, 129, 0.14)" },
+  elegant: { color: "#f59e0b", glow: "rgba(245, 158, 11, 0.14)" },
+  compact: { color: "#8b5cf6", glow: "rgba(139, 92, 246, 0.14)" },
+};
 
 export default function AdminResumeBuilder() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [resumes, setResumes] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [approvedResume, setApprovedResume] = useState(null);
   const [approvingId, setApprovingId] = useState(null);
-  const [selectedTemplateId, setSelectedTemplateId] = useState("modern");
-  const [activeTab, setActiveTab] = useState("gallery"); // 'gallery' | 'preview' | 'editor'
-  const [resumeData, setResumeData] = useState(sampleResumeData);
-  const [zoom, setZoom] = useState(() =>
-    typeof window !== "undefined" && window.innerWidth < 640 ? 42 : 85,
+
+  const urlTab = searchParams.get("tab");
+  const activeTab = VALID_RESUME_TABS.includes(urlTab) ? urlTab : "gallery";
+  const setActiveTab = useCallback(
+    (tab) => {
+      if (!VALID_RESUME_TABS.includes(tab)) return;
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (tab === "gallery") next.delete("tab");
+          else next.set("tab", tab);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
   );
+
+  const urlTemplate = searchParams.get("template");
+  const [defaultTemplateId, setDefaultTemplateId] = useState("modern");
+  const selectedTemplateId = urlTemplate || defaultTemplateId;
+
+  const setSelectedTemplateId = useCallback(
+    (id) => {
+      if (!id) return;
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set("template", id);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const handlePreviewTemplate = useCallback(
+    (id) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (id) next.set("template", id);
+          next.set("tab", "preview");
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const [exportTemplateId, setExportTemplateId] = useState(null);
+  const [exportModalSource, setExportModalSource] = useState(null); // 'toolbar' | `gallery-${id}` | null
+  const [isExportingDocx, setIsExportingDocx] = useState(false);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [resumeData, setResumeData] = useState(sampleResumeData);
+  const [zoom, setZoom] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("admin_resume_zoom");
+      if (saved) return Number(saved) || 85;
+    } catch {}
+    return typeof window !== "undefined" && window.innerWidth < 640 ? 42 : 85;
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("admin_resume_zoom", String(zoom));
+    } catch {}
+  }, [zoom]);
   const [isExporting, setIsExporting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const previewContainerRef = useRef(null);
+  const skipNextAutoSaveRef = useRef(true);
+  const lastSelfSaveAtRef = useRef(0);
+  const autoSaveTimerRef = useRef(null);
+  const [autoSaveStatus, setAutoSaveStatus] = useState("synced"); // 'synced' | 'saving' | 'error'
   const { toast, showToast } = useToast();
 
   // Load resumes and approved status from backend
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const [approvedData, allList] = await Promise.all([
-        resumeApi.getApproved().catch(() => null),
-        resumeApi.getAll().catch(() => []),
-      ]);
+  const loadData = useCallback(
+    async (silent = false) => {
+      try {
+        if (!silent) setLoading(true);
+        const [approvedData, allList] = await Promise.all([
+          resumeApi.getApproved().catch(() => null),
+          resumeApi.getAll().catch(() => []),
+        ]);
 
-      if (approvedData) {
-        setApprovedResume(approvedData);
-        setSelectedTemplateId(approvedData.templateId || "modern");
-        if (
-          approvedData.resumeData &&
-          Object.keys(approvedData.resumeData).length > 0
-        ) {
-          setResumeData(approvedData.resumeData);
+        if (approvedData) {
+          setApprovedResume(approvedData);
+          if (approvedData.templateId) {
+            setDefaultTemplateId(approvedData.templateId);
+          }
+          if (
+            approvedData.resumeData &&
+            Object.keys(approvedData.resumeData).length > 0
+          ) {
+            skipNextAutoSaveRef.current = true;
+            setResumeData(approvedData.resumeData);
+          }
         }
-      }
 
-      setResumes(Array.isArray(allList) ? allList : []);
-    } catch (err) {
-      console.error("[AdminResumeBuilder] Error loading resume data:", err);
-      showToast(
-        "Failed to load resume templates from server: " +
-          (err.message || "Unknown error"),
-        "error",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+        setResumes(Array.isArray(allList) ? allList : []);
+      } catch (err) {
+        console.error("[AdminResumeBuilder] Error loading resume data:", err);
+        if (!silent) {
+          showToast(
+            "Failed to load resume templates from server: " +
+              (err.message || "Unknown error"),
+            "error",
+          );
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [showToast],
+  );
 
   useEffect(() => {
-    loadData();
-  }, []);
+    loadData(false);
+  }, [loadData]);
+
+  // Real-time auto-save to MongoDB on any resumeData edit (no manual Save Draft needed)
+  const performAutoSave = useCallback(
+    async (dataToSave = resumeData) => {
+      try {
+        setAutoSaveStatus("saving");
+        const targetTemplate =
+          selectedTemplateId || approvedResume?.templateId || "modern";
+        lastSelfSaveAtRef.current = Date.now();
+        await resumeApi.update(targetTemplate, { resumeData: dataToSave });
+        lastSelfSaveAtRef.current = Date.now();
+        setAutoSaveStatus("synced");
+      } catch (err) {
+        console.warn("[AdminResumeBuilder] Auto-save failed:", err?.message);
+        setAutoSaveStatus("error");
+      }
+    },
+    [resumeData, selectedTemplateId, approvedResume?.templateId],
+  );
+
+  useEffect(() => {
+    if (skipNextAutoSaveRef.current) {
+      skipNextAutoSaveRef.current = false;
+      return;
+    }
+
+    try {
+      localStorage.setItem(
+        "admin_resume_draft_cache",
+        JSON.stringify(resumeData),
+      );
+    } catch {}
+
+    setAutoSaveStatus("saving");
+    clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = setTimeout(() => {
+      performAutoSave(resumeData);
+    }, 900);
+
+    return () => clearTimeout(autoSaveTimerRef.current);
+  }, [resumeData, performAutoSave]);
+
+  // Listen for external resume updates from other tabs/pages (ignore own auto-save echo)
+  usePortfolioSync(() => {
+    if (
+      autoSaveStatus !== "saving" &&
+      Date.now() - lastSelfSaveAtRef.current > 2000
+    ) {
+      loadData(true);
+    }
+  }, "resume");
 
   // Handle approving a resume template
   const handleApproveTemplate = async (templateId) => {
@@ -357,11 +501,14 @@ export default function AdminResumeBuilder() {
     templateIdToDownload = selectedTemplateId,
   ) => {
     setIsExporting(true);
+    setExportTemplateId(templateIdToDownload);
     try {
       const templateObj = getTemplateById(templateIdToDownload);
-      // Wait for any DOM changes to settle
-      await new Promise((resolve) => setTimeout(resolve, 80));
-      const targetEl = document.getElementById("admin-resume-a4-preview-node");
+      // Wait for offscreen A4 export node to paint with the requested template
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const targetEl =
+        document.getElementById("admin-resume-a4-export-node") ||
+        document.getElementById("admin-resume-a4-preview-node");
       if (!targetEl) {
         throw new Error("Resume preview document is not rendered.");
       }
@@ -379,6 +526,36 @@ export default function AdminResumeBuilder() {
       );
     } finally {
       setIsExporting(false);
+      setExportTemplateId(null);
+    }
+  };
+
+  // Handle editable Word (.docx) download
+  const handleDocxDownload = async (
+    templateIdToDownload = selectedTemplateId,
+  ) => {
+    setIsExportingDocx(true);
+    try {
+      const templateObj = getTemplateById(templateIdToDownload);
+      const candidateName = resumeData?.personalInfo?.fullName || "Ashish Sahu";
+      const customFileName = `${candidateName.trim().replace(/\s+/g, "_")}_${templateObj.name}_Resume`;
+      await exportResumeToDocx(
+        resumeData,
+        templateIdToDownload,
+        customFileName,
+      );
+      showToast(
+        `Word (.docx) downloaded for "${templateObj.name}" template.`,
+        "success",
+      );
+      setExportModalSource(null);
+    } catch (err) {
+      showToast(
+        "DOCX export failed: " + (err.message || "Unknown error"),
+        "error",
+      );
+    } finally {
+      setIsExportingDocx(false);
     }
   };
 
@@ -389,114 +566,6 @@ export default function AdminResumeBuilder() {
     <div className="space-y-6">
       <Toast toast={toast} />
 
-      {/* Top Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold">
-              Portfolio Resume Management
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20">
-              <ShieldCheck size={11} /> 1-Template Approval Rule
-            </span>
-          </div>
-          <h1 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
-            <FileText className="text-amber-400" size={26} />
-            <span>Admin Resume Builder</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
-            Select and approve the official resume template for your portfolio.
-            Visitors clicking <strong>Resume PDF</strong> anywhere on your live
-            site will be prompted to download only your approved resume.
-          </p>
-        </div>
-
-        {/* Action Shortcuts */}
-        <div className="flex items-center gap-2.5">
-          <Link
-            to="/resume-builder"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-850 hover:bg-zinc-800 text-xs font-semibold text-zinc-200 transition shadow-xs"
-            title="Open Dedicated Resume Builder"
-          >
-            <ExternalLink size={13} className="text-amber-400" />
-            <span>Dedicated Editor</span>
-          </Link>
-          <Link
-            to="/resume-builder/view"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-850 hover:bg-zinc-800 text-xs font-semibold text-zinc-200 transition shadow-xs"
-            title="Full Page Clean View"
-          >
-            <Eye size={13} className="text-blue-400" />
-            <span>Full-Page View</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Currently Approved Resume Status Card */}
-      <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-950/40 via-zinc-900/60 to-zinc-900/60 p-5 sm:p-6 shadow-xl">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-inner">
-              <CheckCircle2 size={24} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  ● ACTIVE PORTFOLIO RESUME
-                </span>
-                <span className="text-xs text-zinc-400">
-                  Approved Template:{" "}
-                  <strong className="text-white uppercase font-mono">
-                    {approvedResume?.title || currentApprovedId}
-                  </strong>
-                </span>
-              </div>
-              <h3 className="text-lg font-bold text-white mt-1">
-                {resumeData?.personalInfo?.fullName || "Ashish Sahu"} —{" "}
-                <span className="text-zinc-300 font-medium text-sm">
-                  {resumeData?.personalInfo?.headline || "Full Stack Developer"}
-                </span>
-              </h3>
-              <p className="text-xs text-zinc-400 mt-1">
-                Only this resume template is downloadable through the
-                portfolio’s <strong>Resume PDF</strong> confirmation modal.
-                Unapproved/draft resumes are blocked by the backend API.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedTemplateId(currentApprovedId);
-                setActiveTab("preview");
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100 transition cursor-pointer"
-            >
-              <Eye size={14} />
-              <span>Preview Live</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTestDownload(currentApprovedId)}
-              disabled={isExporting}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-md shadow-emerald-900/40 transition cursor-pointer disabled:opacity-50"
-            >
-              <Download
-                size={14}
-                className={isExporting ? "animate-bounce" : ""}
-              />
-              <span>{isExporting ? "Exporting..." : "Test Download PDF"}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* Main Tabs: Template Gallery / Live Preview / Content Editor */}
       <div className="flex items-center gap-1.5 sm:gap-2 border-b border-zinc-800 pb-3 overflow-x-auto whitespace-nowrap">
         <button
@@ -504,7 +573,7 @@ export default function AdminResumeBuilder() {
           onClick={() => setActiveTab("gallery")}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
             activeTab === "gallery"
-              ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+              ? "nav-link-active"
               : "text-zinc-400 hover:text-white hover:bg-zinc-900"
           }`}
         >
@@ -517,7 +586,7 @@ export default function AdminResumeBuilder() {
           onClick={() => setActiveTab("preview")}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
             activeTab === "preview"
-              ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+              ? "nav-link-active"
               : "text-zinc-400 hover:text-white hover:bg-zinc-900"
           }`}
         >
@@ -530,7 +599,7 @@ export default function AdminResumeBuilder() {
           onClick={() => setActiveTab("editor")}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
             activeTab === "editor"
-              ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+              ? "nav-link-active"
               : "text-zinc-400 hover:text-white hover:bg-zinc-900"
           }`}
         >
@@ -546,10 +615,6 @@ export default function AdminResumeBuilder() {
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <span>Choose One Template to Approve</span>
             </h2>
-            <span className="text-xs text-zinc-400">
-              Click &quot;Approve for Portfolio&quot; to set as the active
-              download
-            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -563,7 +628,7 @@ export default function AdminResumeBuilder() {
               return (
                 <div
                   key={tmpl.id}
-                  className={`group relative flex flex-col justify-between rounded-2xl border transition-all duration-200 overflow-hidden ${
+                  className={`group relative flex flex-col justify-between rounded-2xl border transition-all duration-200 ${
                     isApproved
                       ? "border-emerald-500/60 bg-gradient-to-b from-emerald-950/30 to-zinc-900/90 shadow-lg shadow-emerald-950/30 ring-1 ring-emerald-500/30"
                       : isSelected
@@ -571,11 +636,27 @@ export default function AdminResumeBuilder() {
                         : "border-zinc-800 bg-zinc-900/60 hover:border-zinc-700 hover:bg-zinc-900"
                   }`}
                 >
-                  {/* Color Accent Bar */}
-                  <div
-                    className="h-1.5 w-full"
-                    style={{ backgroundColor: tmpl.accent || "#3b82f6" }}
-                  />
+                  {/* Curved Top Highlighter */}
+                  {(() => {
+                    const hl = isApproved
+                      ? {
+                          color: "#34d399",
+                          glow: "rgba(16, 185, 129, 0.18)",
+                        }
+                      : TEMPLATE_TOP_HIGHLIGHTS[tmpl.id] || {
+                          color: tmpl.accent || "#3b82f6",
+                          glow: "rgba(59, 130, 246, 0.12)",
+                        };
+                    return (
+                      <div
+                        className="pointer-events-none absolute inset-x-0 top-0 h-8 rounded-t-[15px] border-t-[3px]"
+                        style={{
+                          borderTopColor: hl.color,
+                          background: `linear-gradient(180deg, ${hl.glow} 0%, transparent 100%)`,
+                        }}
+                      />
+                    );
+                  })()}
 
                   <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
@@ -590,9 +671,44 @@ export default function AdminResumeBuilder() {
                         >
                           {isApproved ? "● APPROVED & LIVE" : "DRAFT"}
                         </span>
-                        <span className="text-[10px] font-semibold text-zinc-400 bg-zinc-800/80 px-2 py-0.5 rounded-md">
-                          {tmpl.badge}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-semibold text-zinc-400 bg-zinc-800/80 px-2 py-0.5 rounded-md">
+                            {tmpl.badge}
+                          </span>
+                          <div className="relative">
+                            <button
+                              type="button"
+                              id={`download-template-btn-${tmpl.id}`}
+                              onClick={() => {
+                                setSelectedTemplateId(tmpl.id);
+                                setExportModalSource((prev) =>
+                                  prev === `gallery-${tmpl.id}`
+                                    ? null
+                                    : `gallery-${tmpl.id}`,
+                                );
+                              }}
+                              disabled={isExporting || isExportingDocx}
+                              className="inline-flex items-center justify-center p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-300 transition cursor-pointer disabled:opacity-50"
+                              title="Export PDF or Word DOC"
+                            >
+                              <Download size={13} />
+                            </button>
+                            <ExportFormatModal
+                              isOpen={
+                                exportModalSource === `gallery-${tmpl.id}`
+                              }
+                              onClose={() => setExportModalSource(null)}
+                              templateName={tmpl.name}
+                              isExportingPdf={isExporting}
+                              isExportingDocx={isExportingDocx}
+                              onDownloadPdf={async () => {
+                                await handleTestDownload(tmpl.id);
+                                setExportModalSource(null);
+                              }}
+                              onDownloadDocx={() => handleDocxDownload(tmpl.id)}
+                            />
+                          </div>
+                        </div>
                       </div>
 
                       <h3 className="text-lg font-bold text-white flex items-center gap-2">
@@ -607,41 +723,19 @@ export default function AdminResumeBuilder() {
                       <p className="text-xs text-amber-400/90 font-medium mt-0.5">
                         {tmpl.tagline}
                       </p>
-                      <p className="text-xs text-zinc-400 mt-2.5 leading-relaxed">
-                        {tmpl.description}
-                      </p>
                     </div>
 
-                    {/* Template Card Action Buttons */}
-                    <div className="mt-5 pt-4 border-t border-zinc-800/80 space-y-2">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          id={`preview-template-btn-${tmpl.id}`}
-                          onClick={() => {
-                            setSelectedTemplateId(tmpl.id);
-                            setActiveTab("preview");
-                          }}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition cursor-pointer"
-                        >
-                          <Eye size={13} />
-                          <span>Preview</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          id={`download-template-btn-${tmpl.id}`}
-                          onClick={() => {
-                            setSelectedTemplateId(tmpl.id);
-                            handleTestDownload(tmpl.id);
-                          }}
-                          disabled={isExporting}
-                          className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-300 transition cursor-pointer disabled:opacity-50"
-                          title="Export test PDF"
-                        >
-                          <Download size={13} />
-                        </button>
-                      </div>
+                    {/* Template Card Action Buttons (Single Row) */}
+                    <div className="mt-5 pt-4 border-t border-zinc-800/80 flex items-center gap-2">
+                      <button
+                        type="button"
+                        id={`preview-template-btn-${tmpl.id}`}
+                        onClick={() => handlePreviewTemplate(tmpl.id)}
+                        className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition cursor-pointer shrink-0"
+                      >
+                        <Eye size={13} />
+                        <span>Preview</span>
+                      </button>
 
                       {/* Primary Approve Button */}
                       <button
@@ -649,7 +743,7 @@ export default function AdminResumeBuilder() {
                         id={`approve-template-btn-${tmpl.id}`}
                         onClick={() => handleApproveTemplate(tmpl.id)}
                         disabled={isApproved || isApprovingThis}
-                        className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+                        className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                           isApproved
                             ? "bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 cursor-default"
                             : "bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-900/40"
@@ -657,18 +751,18 @@ export default function AdminResumeBuilder() {
                       >
                         {isApprovingThis ? (
                           <>
-                            <Loader2 size={14} className="animate-spin" />
-                            <span>Approving on Database...</span>
+                            <Loader2 size={13} className="animate-spin" />
+                            <span>Approving...</span>
                           </>
                         ) : isApproved ? (
                           <>
-                            <CheckCircle2 size={14} />
-                            <span>✓ Active Portfolio Resume</span>
+                            <CheckCircle2 size={13} />
+                            <span>Active Resume</span>
                           </>
                         ) : (
                           <>
-                            <Sparkles size={14} />
-                            <span>Approve for Portfolio</span>
+                            <Sparkles size={13} />
+                            <span>Approve</span>
                           </>
                         )}
                       </button>
@@ -685,12 +779,12 @@ export default function AdminResumeBuilder() {
       {activeTab === "preview" && (
         <div className="space-y-4">
           {/* Preview Controls Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-900 border border-zinc-800 rounded-xl p-3">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-zinc-400">
                 Viewing Template:
               </span>
-              <div className="flex items-center gap-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800">
+              <div className="flex items-center gap-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800 flex-wrap">
                 {RESUME_TEMPLATES.map((t) => (
                   <button
                     key={t.id}
@@ -698,7 +792,7 @@ export default function AdminResumeBuilder() {
                     onClick={() => setSelectedTemplateId(t.id)}
                     className={`px-2.5 py-1 text-xs rounded-md font-medium transition cursor-pointer ${
                       selectedTemplateId === t.id
-                        ? "bg-amber-500 text-zinc-950 font-bold shadow-xs"
+                        ? "nav-link-active"
                         : "text-zinc-400 hover:text-white"
                     }`}
                   >
@@ -709,11 +803,11 @@ export default function AdminResumeBuilder() {
             </div>
 
             {/* Zoom & Action Buttons */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1 bg-zinc-950 px-2 py-1 rounded-lg border border-zinc-800">
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => Math.max(50, z - 10))}
+                  onClick={() => setZoom((z) => Math.max(40, z - 10))}
                   className="p-1 text-zinc-400 hover:text-white cursor-pointer"
                   title="Zoom Out"
                 >
@@ -732,6 +826,16 @@ export default function AdminResumeBuilder() {
                 </button>
               </div>
 
+              <button
+                type="button"
+                onClick={() => setShowPreviewModal(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100 transition cursor-pointer"
+                title="Open Resume in Modal View"
+              >
+                <Maximize2 size={13} />
+                <span>View Modal</span>
+              </button>
+
               {/* Approve this previewed template button if not approved */}
               {selectedTemplateId !== currentApprovedId && (
                 <button
@@ -745,22 +849,40 @@ export default function AdminResumeBuilder() {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => handleTestDownload(selectedTemplateId)}
-                disabled={isExporting}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition cursor-pointer disabled:opacity-50"
-              >
-                <Download size={13} />
-                <span>Export PDF</span>
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExportModalSource((prev) =>
+                      prev === "toolbar" ? null : "toolbar",
+                    )
+                  }
+                  disabled={isExporting || isExportingDocx}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition cursor-pointer disabled:opacity-50"
+                >
+                  <Download size={13} />
+                  <span>Export PDF</span>
+                </button>
+                <ExportFormatModal
+                  isOpen={exportModalSource === "toolbar"}
+                  onClose={() => setExportModalSource(null)}
+                  templateName={activeTemplateObj.name}
+                  isExportingPdf={isExporting}
+                  isExportingDocx={isExportingDocx}
+                  onDownloadPdf={async () => {
+                    await handleTestDownload(selectedTemplateId);
+                    setExportModalSource(null);
+                  }}
+                  onDownloadDocx={() => handleDocxDownload(selectedTemplateId)}
+                />
+              </div>
             </div>
           </div>
 
           {/* Scaled A4 Document Container */}
           <div
             ref={previewContainerRef}
-            className="flex justify-center overflow-auto rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 sm:p-10 shadow-inner min-h-[600px]"
+            className="flex justify-center overflow-auto rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3 sm:p-6 md:p-10 shadow-inner min-h-[460px] sm:min-h-[600px]"
           >
             <div
               style={{
@@ -773,7 +895,10 @@ export default function AdminResumeBuilder() {
               }}
               className="text-zinc-900 rounded-sm overflow-hidden"
             >
-              <div id="admin-resume-a4-preview-node" className="bg-white">
+              <div
+                id="admin-resume-a4-preview-node"
+                className="resume-paper-surface bg-white text-zinc-900"
+              >
                 {renderResumeTemplate(selectedTemplateId, resumeData)}
               </div>
             </div>
@@ -801,6 +926,30 @@ export default function AdminResumeBuilder() {
               <button
                 type="button"
                 onClick={() => {
+                  if (autoSaveStatus === "error") performAutoSave(resumeData);
+                }}
+                title={
+                  autoSaveStatus === "error"
+                    ? "Click to retry syncing to server"
+                    : "Changes automatically save to database"
+                }
+                className={`text-[11px] font-mono px-2.5 py-1 rounded-full border transition ${
+                  autoSaveStatus === "saving"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-300 cursor-default"
+                    : autoSaveStatus === "error"
+                      ? "border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 cursor-pointer"
+                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300 cursor-default"
+                }`}
+              >
+                {autoSaveStatus === "saving"
+                  ? "Auto-saving..."
+                  : autoSaveStatus === "error"
+                    ? "Sync Error (Retry)"
+                    : "● Auto-Saved"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   setResumeData(sampleResumeData);
                   showToast("Loaded sample resume data.", "info");
                 }}
@@ -808,19 +957,6 @@ export default function AdminResumeBuilder() {
               >
                 <RotateCcw size={13} />
                 <span>Reset Sample</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveResumeData}
-                disabled={isSaving}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-750 text-xs font-bold text-zinc-200 transition cursor-pointer disabled:opacity-50"
-              >
-                {isSaving ? (
-                  <Loader2 size={13} className="animate-spin text-amber-400" />
-                ) : (
-                  <Save size={13} className="text-amber-400" />
-                )}
-                <span>Save Draft</span>
               </button>
               <button
                 type="button"
@@ -1072,24 +1208,17 @@ export default function AdminResumeBuilder() {
 
           {/* 4. Work Experience CRUD */}
           <AdminCard
-            title={
-              <div className="flex items-center justify-between w-full">
-                <span className="flex items-center gap-2">
-                  <Briefcase size={16} className="text-amber-400" />
-                  <span>
-                    4. Work Experience (
-                    {resumeData?.workExperience?.length || 0})
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleAddExperience}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition cursor-pointer"
-                >
-                  <Plus size={13} />
-                  <span>Add Experience</span>
-                </button>
-              </div>
+            title={`4. Work Experience (${resumeData?.workExperience?.length || 0})`}
+            icon={Briefcase}
+            action={
+              <button
+                type="button"
+                onClick={handleAddExperience}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition cursor-pointer"
+              >
+                <Plus size={13} />
+                <span>Add Experience</span>
+              </button>
             }
           >
             <div className="space-y-4">
@@ -1251,23 +1380,17 @@ export default function AdminResumeBuilder() {
 
           {/* 5. Featured Projects CRUD */}
           <AdminCard
-            title={
-              <div className="flex items-center justify-between w-full">
-                <span className="flex items-center gap-2">
-                  <FolderGit2 size={16} className="text-amber-400" />
-                  <span>
-                    5. Featured Projects ({resumeData?.projects?.length || 0})
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleAddProject}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition cursor-pointer"
-                >
-                  <Plus size={13} />
-                  <span>Add Project</span>
-                </button>
-              </div>
+            title={`5. Featured Projects (${resumeData?.projects?.length || 0})`}
+            icon={FolderGit2}
+            action={
+              <button
+                type="button"
+                onClick={handleAddProject}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition cursor-pointer"
+              >
+                <Plus size={13} />
+                <span>Add Project</span>
+              </button>
             }
           >
             <div className="space-y-4">
@@ -1389,23 +1512,17 @@ export default function AdminResumeBuilder() {
 
           {/* 6. Education CRUD */}
           <AdminCard
-            title={
-              <div className="flex items-center justify-between w-full">
-                <span className="flex items-center gap-2">
-                  <GraduationCap size={16} className="text-amber-400" />
-                  <span>
-                    6. Education ({resumeData?.education?.length || 0})
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleAddEducation}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition cursor-pointer"
-                >
-                  <Plus size={13} />
-                  <span>Add Education</span>
-                </button>
-              </div>
+            title={`6. Education (${resumeData?.education?.length || 0})`}
+            icon={GraduationCap}
+            action={
+              <button
+                type="button"
+                onClick={handleAddEducation}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition cursor-pointer"
+              >
+                <Plus size={13} />
+                <span>Add Education</span>
+              </button>
             }
           >
             <div className="space-y-4">
@@ -1749,27 +1866,8 @@ export default function AdminResumeBuilder() {
             </AdminCard>
           </div>
 
-          {/* Bottom Dual Save Actions */}
+          {/* Bottom Approve Action */}
           <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-zinc-800">
-            <button
-              type="button"
-              onClick={handleSaveResumeData}
-              disabled={isSaving}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-750 text-xs font-bold text-zinc-100 transition cursor-pointer disabled:opacity-50"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 size={15} className="animate-spin text-amber-400" />
-                  <span>Saving...</span>
-                </>
-              ) : (
-                <>
-                  <Save size={15} className="text-amber-400" />
-                  <span>Save Draft to Database</span>
-                </>
-              )}
-            </button>
-
             <button
               type="button"
               onClick={handleSaveAndApprove}
@@ -1791,6 +1889,79 @@ export default function AdminResumeBuilder() {
           </div>
         </div>
       )}
+      {/* PDF View Modal */}
+      {showPreviewModal && (
+        <div
+          className="fixed inset-0 z-[500] bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5"
+          onClick={() => setShowPreviewModal(false)}
+        >
+          <div
+            className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b border-zinc-800 bg-zinc-900/90">
+              <div className="flex items-center gap-2">
+                <FileText size={16} style={{ color: "var(--admin-glow)" }} />
+                <span className="text-sm font-bold text-white">
+                  PDF Preview — {activeTemplateObj.name}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleTestDownload(selectedTemplateId)}
+                  disabled={isExporting}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition cursor-pointer disabled:opacity-50"
+                >
+                  <Download size={13} />
+                  <span>{isExporting ? "Exporting..." : "Download PDF"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPreviewModal(false)}
+                  className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white cursor-pointer"
+                  aria-label="Close modal"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto bg-zinc-900/90 p-2 sm:p-6">
+              <div
+                className="mx-auto w-full max-w-[794px] rounded-sm shadow-2xl overflow-hidden resume-paper-surface"
+                style={{ backgroundColor: "#ffffff", color: "#111827" }}
+              >
+                {renderResumeTemplate(selectedTemplateId, resumeData)}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Offscreen A4 Export Node so PDF download works from any tab */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          left: "-9999px",
+          top: 0,
+          width: "210mm",
+          minHeight: "297mm",
+          backgroundColor: "#ffffff",
+          color: "#111827",
+          pointerEvents: "none",
+        }}
+      >
+        <div
+          id="admin-resume-a4-export-node"
+          className="resume-paper-surface bg-white text-zinc-900"
+        >
+          {renderResumeTemplate(
+            exportTemplateId || selectedTemplateId,
+            resumeData,
+          )}
+        </div>
+      </div>
     </div>
   );
 }

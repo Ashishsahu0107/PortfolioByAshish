@@ -16,7 +16,7 @@ export default function TemplateExecutiveSidebar({ data }) {
   const hasSkills = Object.values(skills).some((arr) => arr && arr.length > 0);
 
   return (
-    <div className="w-full bg-white font-sans text-[12px] leading-normal shadow-sm flex flex-col md:flex-row min-h-[1050px]">
+    <div className="w-full bg-white font-sans text-[12px] leading-normal flex flex-col md:flex-row min-h-[1050px]">
       {/* Left Sidebar (32% width) */}
       <aside className="w-full md:w-[34%] bg-slate-900 text-slate-100 p-7 flex flex-col gap-6">
         {/* Profile Details */}
@@ -181,6 +181,23 @@ export default function TemplateExecutiveSidebar({ data }) {
                 </span>
                 <div className="flex flex-wrap gap-1">
                   {skills.toolsDevOps.map((s) => (
+                    <span
+                      key={s}
+                      className="bg-slate-800 text-[10px] px-2 py-0.5 rounded text-slate-200"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {skills.coreConcepts && skills.coreConcepts.length > 0 && (
+              <div>
+                <span className="text-[10.5px] font-semibold text-sky-300 block mb-1">
+                  Core CS Concepts
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {skills.coreConcepts.map((s) => (
                     <span
                       key={s}
                       className="bg-slate-800 text-[10px] px-2 py-0.5 rounded text-slate-200"

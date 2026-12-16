@@ -16,6 +16,7 @@ import {
   deleteSubmission,
 } from "../controllers/forms.controller.js";
 import { authMiddleware } from "../middleware/auth.js";
+import { publicSubmitLimiter } from "../middleware/security.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,24 +45,26 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  limits: { fileSize: 10 * 1024 * 1024, files: 10 }, // 10MB per file, max 10 files
   fileFilter: (req, file, cb) => {
-    // Security check: reject executable and script files
-    const disallowedExts = [
-      ".exe",
-      ".bat",
-      ".cmd",
-      ".sh",
-      ".php",
-      ".js",
-      ".vbs",
-      ".msi",
-      ".jar",
-    ];
+    // Strict allowlist: only safe document and raster image formats (blocks SVG/HTML/JS/executables)
+    const allowedExts = new Set([
+      ".pdf",
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".webp",
+      ".doc",
+      ".docx",
+      ".txt",
+      ".csv",
+    ]);
     const ext = path.extname(file.originalname).toLowerCase();
-    if (disallowedExts.includes(ext)) {
+    if (!allowedExts.has(ext)) {
       return cb(
-        new Error(`File type ${ext} is not allowed for security reasons.`),
+        new Error(
+          `File type ${ext || "unknown"} is not allowed for security reasons.`,
+        ),
       );
     }
     cb(null, true);
@@ -83,7 +86,7 @@ router.put("/:id", authMiddleware, updateForm);
 router.delete("/:id", authMiddleware, deleteForm);
 
 // Form submission execution (Public, supports both JSON and multipart file uploads)
-router.post("/:id/submit", upload.any(), submitForm);
+router.post("/:id/submit", publicSubmitLimiter, upload.any(), submitForm);
 
 // Form submissions by form ID (Protected)
 router.get("/:id/submissions", authMiddleware, getFormSubmissions);

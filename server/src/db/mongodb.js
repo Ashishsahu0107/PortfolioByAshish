@@ -155,6 +155,25 @@ function isSrvDnsError(err) {
   );
 }
 
+export async function connectMongooseWithFallback(
+  uri,
+  connectOptions = { serverSelectionTimeoutMS: 5000 },
+) {
+  try {
+    await mongoose.connect(uri, connectOptions);
+  } catch (firstErr) {
+    if (uri.startsWith("mongodb+srv://") && isSrvDnsError(firstErr)) {
+      console.warn(
+        "[MongoDB DNS Fallback] System DNS refused SRV lookup. Retrying with public DNS (8.8.8.8, 1.1.1.1)...",
+      );
+      dns.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
+      await mongoose.connect(uri, connectOptions);
+    } else {
+      throw firstErr;
+    }
+  }
+}
+
 export async function connectDB() {
   try {
     const uri = getResolvedMongoUri();
@@ -162,23 +181,9 @@ export async function connectDB() {
 
     registerConnectionListeners();
 
-    const connectOptions = {
+    await connectMongooseWithFallback(uri, {
       serverSelectionTimeoutMS: 5000,
-    };
-
-    try {
-      await mongoose.connect(uri, connectOptions);
-    } catch (firstErr) {
-      if (uri.startsWith("mongodb+srv://") && isSrvDnsError(firstErr)) {
-        console.warn(
-          "[MongoDB DNS Fallback] System DNS refused SRV lookup. Retrying with public DNS (8.8.8.8, 1.1.1.1)...",
-        );
-        dns.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
-        await mongoose.connect(uri, connectOptions);
-      } else {
-        throw firstErr;
-      }
-    }
+    });
 
     console.log(
       "Connected to MongoDB Database: " +

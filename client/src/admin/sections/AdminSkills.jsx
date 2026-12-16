@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, Pencil, Trash2, Save, X, Loader2, Wrench } from "lucide-react";
 import {
   AdminSection,
@@ -229,8 +230,23 @@ function SkillModal({ skill, onSave, onClose }) {
 }
 
 export default function AdminSkills() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
-  const [activeTab, setActiveTab] = useState("");
+  const activeTab = searchParams.get("category") || "";
+  const setActiveTab = useCallback(
+    (catId) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (!catId) next.delete("category");
+          else next.set("category", catId);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
   const [loading, setLoading] = useState(true);
   const { toast, showToast } = useToast();
 
@@ -244,7 +260,10 @@ export default function AdminSkills() {
       const data = await skillsApi.get();
       if (Array.isArray(data)) {
         setCategories(deepClone(data));
-        if (data.length > 0 && !activeTab) {
+        if (
+          data.length > 0 &&
+          (!activeTab || !data.some((c) => c.id === activeTab))
+        ) {
           setActiveTab(data[0].id);
         }
       }

@@ -1,0 +1,800 @@
+{
+  "info": {
+    "_postman_id": "a7f3c8e2-9d41-4b5a-8e1c-2026iamashish",
+    "name": "Portfolio Full-Stack API (iamashish)",
+    "description": "Complete Postman Collection v2.1 for all public and protected admin endpoints of the Portfolio backend (Express + MongoDB). Run 'Auth > Login' first—its test script automatically saves the JWT into {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "templateId", "value": "modern", "type": "string" },
+    { "key": "projectId", "value": "", "type": "string" },
+    { "key": "experienceId", "value": "", "type": "string" },
+    { "key": "sectionId", "value": "", "type": "string" },
+    { "key": "formId", "value": "", "type": "string" },
+    { "key": "submissionId", "value": "", "type": "string" },
+    { "key": "messageId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "System & Health",
+      "item": [
+        {
+          "name": "Root Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/"
+          }
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Portfolio Bundle",
+      "item": [
+        {
+          "name": "Get Portfolio Bundle (Cached + ETag)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/portfolio-bundle"
+          }
+        },
+        {
+          "name": "Get Portfolio Bundle (Alias)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/bundle"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Send Registration OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ashish Sahu\",\n  \"email\": \"ashishsahu01072005@gmail.com\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/send-otp"
+          }
+        },
+        {
+          "name": "Verify Registration OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ashishsahu01072005@gmail.com\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/verify-otp"
+          }
+        },
+        {
+          "name": "Complete Registration",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ashish Sahu\",\n  \"email\": \"ashishsahu01072005@gmail.com\",\n  \"password\": \"StrongPassword@123\",\n  \"confirmPassword\": \"StrongPassword@123\",\n  \"verificationToken\": \"<token_from_verify_otp>\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login (Auto-saves {{token}})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.token) {",
+                  "  pm.collectionVariables.set('token', res.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ashishsahu01072005@gmail.com\",\n  \"password\": \"your_password\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User (/me)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"your_current_password\",\n  \"newPassword\": \"NewStrongPassword@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/change-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Overview (Admin)",
+      "item": [
+        {
+          "name": "Get Overview Stats",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/overview"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Developer",
+      "item": [
+        {
+          "name": "Get Developer Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/developer"
+          }
+        },
+        {
+          "name": "Update Developer Profile (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ashish Sahu\",\n  \"role\": \"Full Stack Developer\",\n  \"availableForWork\": true,\n  \"statusPhrase\": \"Open to Full Stack & MERN opportunities\"\n}"
+            },
+            "url": "{{baseUrl}}/api/developer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "About",
+      "item": [
+        {
+          "name": "Get About Content",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/about"
+          }
+        },
+        {
+          "name": "Update About Content (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eyebrow\": \"About Me\",\n  \"title\": \"Building Practical Full-Stack Solutions\",\n  \"paragraphs\": [\n    \"Computer Science and Engineering student focused on MERN stack and Java.\"\n  ],\n  \"stats\": [\n    { \"value\": \"6+ Mo\", \"label\": \"Training Experience\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/about"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Skills",
+      "item": [
+        {
+          "name": "Get All Skill Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/skills"
+          }
+        },
+        {
+          "name": "Update Skill Categories (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    {\n      \"id\": \"frontend\",\n      \"title\": \"Frontend\",\n      \"skills\": [\n        { \"name\": \"React.js\", \"icon\": \"Code2\" }\n      ]\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/skills"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "item": [
+        {
+          "name": "Get All Projects",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/projects"
+          }
+        },
+        {
+          "name": "Get Project By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Create Project (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Learning Management System\",\n  \"description\": \"Full-stack MERN LMS with role-based access.\",\n  \"tech\": [\"React.js\", \"Node.js\", \"Express.js\", \"MongoDB\"],\n  \"featured\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/projects"
+          }
+        },
+        {
+          "name": "Bulk Update Projects (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projects\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/projects"
+          }
+        },
+        {
+          "name": "Update Project By ID (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Project Title\",\n  \"featured\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Delete Project By ID (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Experience",
+      "item": [
+        {
+          "name": "Get All Experience Entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/experience"
+          }
+        },
+        {
+          "name": "Get Experience By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/experience/{{experienceId}}"
+          }
+        },
+        {
+          "name": "Create Experience (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Full Stack Developer Trainee\",\n  \"company\": \"Raj Digital Private Limited\",\n  \"duration\": \"6 Months\",\n  \"description\": \"Built full-stack web apps with MERN stack.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/experience"
+          }
+        },
+        {
+          "name": "Bulk Update Experience (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entries\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/experience"
+          }
+        },
+        {
+          "name": "Update Experience By ID (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Full Stack Developer Trainee\",\n  \"duration\": \"6 Months\"\n}"
+            },
+            "url": "{{baseUrl}}/api/experience/{{experienceId}}"
+          }
+        },
+        {
+          "name": "Delete Experience By ID (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/experience/{{experienceId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sections",
+      "item": [
+        {
+          "name": "Get Sections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/sections"
+          }
+        },
+        {
+          "name": "Get Section By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/sections/{{sectionId}}"
+          }
+        },
+        {
+          "name": "Create Section (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Custom Section\",\n  \"slug\": \"custom-section\",\n  \"enabled\": true,\n  \"order\": 10\n}"
+            },
+            "url": "{{baseUrl}}/api/sections"
+          }
+        },
+        {
+          "name": "Bulk Update Sections (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sections\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/sections"
+          }
+        },
+        {
+          "name": "Update Section By ID (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/sections/{{sectionId}}"
+          }
+        },
+        {
+          "name": "Delete Section By ID (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/sections/{{sectionId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Forms & Submissions",
+      "item": [
+        {
+          "name": "Get All Forms",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/forms"
+          }
+        },
+        {
+          "name": "Get Form By ID or Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/forms/{{formId}}"
+          }
+        },
+        {
+          "name": "Create Form (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Project Inquiry\",\n  \"description\": \"Tell me about your project\",\n  \"enabled\": true,\n  \"fields\": [\n    { \"name\": \"name\", \"label\": \"Full Name\", \"type\": \"text\", \"required\": true },\n    { \"name\": \"email\", \"label\": \"Email\", \"type\": \"email\", \"required\": true }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/forms"
+          }
+        },
+        {
+          "name": "Duplicate Form (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/forms/{{formId}}/duplicate"
+          }
+        },
+        {
+          "name": "Update Form (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Form Name\",\n  \"enabled\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/forms/{{formId}}"
+          }
+        },
+        {
+          "name": "Delete Form (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/forms/{{formId}}"
+          }
+        },
+        {
+          "name": "Submit Form (Public - JSON / Multipart)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Visitor Name\",\n  \"email\": \"visitor@example.com\"\n}"
+            },
+            "url": "{{baseUrl}}/api/forms/{{formId}}/submit"
+          }
+        },
+        {
+          "name": "Get Form Submissions (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/forms/{{formId}}/submissions"
+          }
+        },
+        {
+          "name": "Get All Submissions (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/forms/submissions/all"
+          }
+        },
+        {
+          "name": "Delete Submission (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/forms/submissions/{{submissionId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contact & Messages",
+      "item": [
+        {
+          "name": "Get Contact Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/contact"
+          }
+        },
+        {
+          "name": "Send Contact Message (Public)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Recruiter Name\",\n  \"email\": \"recruiter@example.com\",\n  \"subject\": \"Full Stack Opportunity\",\n  \"message\": \"Hello Ashish, we would like to discuss a software developer role.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/contact/send"
+          }
+        },
+        {
+          "name": "Update Contact Info (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ashishsahu01072005@gmail.com\",\n  \"location\": \"Satna, Madhya Pradesh, India\",\n  \"availableForWork\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/contact"
+          }
+        },
+        {
+          "name": "Get All Inbox Messages (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/contact/messages"
+          }
+        },
+        {
+          "name": "Toggle Message Read Status (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/contact/messages/{{messageId}}/read"
+          }
+        },
+        {
+          "name": "Delete Message (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/contact/messages/{{messageId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Resume Builder",
+      "item": [
+        {
+          "name": "Get Approved Resume (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/resumes/approved"
+          }
+        },
+        {
+          "name": "Download Approved Resume (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/resumes/download"
+          }
+        },
+        {
+          "name": "Get All Resume Templates (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/resumes"
+          }
+        },
+        {
+          "name": "Get Resume Template By ID (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/resumes/{{templateId}}"
+          }
+        },
+        {
+          "name": "Approve Resume (POST - Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"modern\"\n}"
+            },
+            "url": "{{baseUrl}}/api/resumes/approve"
+          }
+        },
+        {
+          "name": "Approve Resume Template (PUT - Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/api/resumes/{{templateId}}/approve"
+          }
+        },
+        {
+          "name": "Update Resume Template Data (Protected)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resumeData\": {\n    \"personalInfo\": {\n      \"fullName\": \"Ashish Sahu\",\n      \"email\": \"ashishsahu01072005@gmail.com\"\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/resumes/{{templateId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

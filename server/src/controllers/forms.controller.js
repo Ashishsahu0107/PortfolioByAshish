@@ -1,7 +1,17 @@
+import fs from "node:fs";
 import { FormModel } from "../models/Form.model.js";
 import { SubmissionModel } from "../models/Submission.model.js";
 import { DeveloperModel } from "../models/Developer.model.js";
 import { sendContactNotificationEmail } from "../services/resend.service.js";
+
+function cleanupUploadedFiles(files) {
+  if (!Array.isArray(files)) return;
+  for (const file of files) {
+    if (file?.path) {
+      fs.promises.unlink(file.path).catch(() => {});
+    }
+  }
+}
 
 export async function getForms(req, res, next) {
   try {
@@ -12,6 +22,7 @@ export async function getForms(req, res, next) {
       data: forms,
     });
   } catch (err) {
+    cleanupUploadedFiles(req.files);
     next(err);
   }
 }
@@ -26,6 +37,7 @@ export async function getFormByIdOrSlug(req, res, next) {
     }
     return res.json({ success: true, data: form });
   } catch (err) {
+    cleanupUploadedFiles(req.files);
     next(err);
   }
 }
@@ -78,6 +90,7 @@ export async function createForm(req, res, next) {
       data: newForm,
     });
   } catch (err) {
+    cleanupUploadedFiles(req.files);
     next(err);
   }
 }
@@ -97,6 +110,7 @@ export async function duplicateForm(req, res, next) {
       data: duplicated,
     });
   } catch (err) {
+    cleanupUploadedFiles(req.files);
     next(err);
   }
 }
@@ -147,6 +161,7 @@ export async function updateForm(req, res, next) {
       data: updated,
     });
   } catch (err) {
+    cleanupUploadedFiles(req.files);
     next(err);
   }
 }
@@ -161,6 +176,7 @@ export async function deleteForm(req, res, next) {
     }
     return res.json({ success: true, message: "Form deleted successfully." });
   } catch (err) {
+    cleanupUploadedFiles(req.files);
     next(err);
   }
 }
@@ -169,25 +185,41 @@ export async function submitForm(req, res, next) {
   try {
     const form = await FormModel.findByIdOrSlug(req.params.id);
     if (!form) {
+      cleanupUploadedFiles(req.files);
       return res
         .status(404)
         .json({ success: false, message: "Target form not found." });
     }
 
     if (!form.enabled) {
+      cleanupUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
         message: "This form is currently paused and not accepting responses.",
       });
     }
 
-    // Process both JSON fields and multipart uploaded files
-    const payload = { ...(req.body || {}) };
+    // Only accept fields defined on the form schema
+    const allowedFieldNames = new Set(
+      (form.fields || []).map((f) => f.name).filter(Boolean),
+    );
+    const payload = {};
+    if (req.body && typeof req.body === "object") {
+      for (const [key, val] of Object.entries(req.body)) {
+        if (allowedFieldNames.has(key)) {
+          payload[key] = val;
+        }
+      }
+    }
     const savedFiles = [];
 
-    // Map uploaded files to payload
+    // Map uploaded files to allowed form fields
     if (Array.isArray(req.files) && req.files.length > 0) {
       for (const file of req.files) {
+        if (!allowedFieldNames.has(file.fieldname)) {
+          cleanupUploadedFiles([file]);
+          continue;
+        }
         const fileUrl = `/uploads/form_submissions/${file.filename}`;
         payload[file.fieldname] = fileUrl;
         savedFiles.push({
@@ -264,6 +296,7 @@ export async function submitForm(req, res, next) {
     }
 
     if (errors.length > 0) {
+      cleanupUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
         message: errors[0],
@@ -290,17 +323,23 @@ export async function submitForm(req, res, next) {
       files: savedFiles,
     });
 
-    // Fire email notification to owner if notification is enabled
+    // Fire email notification to owner via Resend API
     try {
       const dev = await DeveloperModel.get().catch(() => null);
-      const ownerEmail = dev?.email || process.env.OWNER_EMAIL || "";
+      const ownerEmail =
+        process.env.OWNER_EMAIL ||
+        dev?.email ||
+        "ashishsahu01072005@gmail.com";
       const visitorName =
         payload.name || payload.fullName || payload.username || "Form Visitor";
       const visitorEmail = payload.email || "";
 
-      // Format submission content summary for email body
+      const fieldLabelMap = new Map(
+        (form.fields || []).map((f) => [f.name, f.label || f.name]),
+      );
       const summaryText = Object.entries(payload)
-        .map(([k, v]) => `${k}: ${v}`)
+        .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== "")
+        .map(([k, v]) => `${fieldLabelMap.get(k) || k}: ${v}`)
         .join("\n");
 
       if (ownerEmail) {
@@ -308,12 +347,29 @@ export async function submitForm(req, res, next) {
           to: ownerEmail,
           visitorName,
           visitorEmail: visitorEmail || "noreply@portfolio.com",
-          subject: `[Form Response] ${form.name}`,
-          message: `New response received on form "${form.name}" (/${form.slug}):\n\n${summaryText}`,
-        }).catch(() => {});
+          subject: `[Form Inquiry] ${form.name}`,
+          message: `New submission received on "${form.name}" (/form/${form.slug}):\n\n${summaryText}`,
+        })
+          .then((result) => {
+            if (!result?.success) {
+              console.warn(
+                "[Forms] Resend notification skipped/failed:",
+                result?.reason || result?.error || "Unknown",
+              );
+            }
+          })
+          .catch((err) => {
+            console.warn(
+              "[Forms] Resend notification error:",
+              err?.message || err,
+            );
+          });
       }
-    } catch {
-      // Non-blocking notification dispatch
+    } catch (notifyErr) {
+      console.warn(
+        "[Forms] Notification setup error:",
+        notifyErr?.message || notifyErr,
+      );
     }
 
     return res.status(201).json({
@@ -325,6 +381,7 @@ export async function submitForm(req, res, next) {
       data: submission,
     });
   } catch (err) {
+    cleanupUploadedFiles(req.files);
     next(err);
   }
 }
@@ -338,6 +395,7 @@ export async function getFormSubmissions(req, res, next) {
       data: [...filtered].reverse(),
     });
   } catch (err) {
+    cleanupUploadedFiles(req.files);
     next(err);
   }
 }
@@ -351,6 +409,7 @@ export async function getAllSubmissions(req, res, next) {
       data: [...submissions].reverse(),
     });
   } catch (err) {
+    cleanupUploadedFiles(req.files);
     next(err);
   }
 }
@@ -368,6 +427,7 @@ export async function deleteSubmission(req, res, next) {
       message: "Submission deleted successfully.",
     });
   } catch (err) {
+    cleanupUploadedFiles(req.files);
     next(err);
   }
 }

@@ -3,6 +3,8 @@ import {
   Routes,
   Route,
   NavLink,
+  Link,
+  Navigate,
   useNavigate,
   useLocation,
 } from "react-router-dom";
@@ -22,8 +24,9 @@ import {
   ChevronRight,
   LayoutGrid,
   FileSpreadsheet,
-  Palette,
   FileText,
+  ExternalLink,
+  Eye,
   X,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
@@ -36,7 +39,6 @@ import AdminAbout from "./sections/AdminAbout";
 import AdminSkills from "./sections/AdminSkills";
 import AdminProjects from "./sections/AdminProjects";
 import AdminExperience from "./sections/AdminExperience";
-import AdminContact from "./sections/AdminContact";
 import AdminSettings from "./sections/AdminSettings";
 import AdminOverview from "./sections/AdminOverview";
 import AdminSections from "./sections/AdminSections";
@@ -53,7 +55,6 @@ const NAV_ITEMS = [
   { path: "/admin/projects", label: "Work / Projects", icon: FolderGit2 },
   { path: "/admin/experience", label: "Experience", icon: Briefcase },
   { path: "/admin/forms", label: "Form Builder", icon: FileSpreadsheet },
-  { path: "/admin/contact", label: "Contact", icon: Mail },
   { path: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
@@ -62,9 +63,22 @@ function AdminDashboardContent() {
   const { currentTheme, themeId, setTheme, themes } = useAdminTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    try {
+      const saved = localStorage.getItem("admin_sidebar_open");
+      return saved === null ? true : saved === "true";
+    } catch {
+      return true;
+    }
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutConfirm, setLogoutConfirm] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("admin_sidebar_open", String(sidebarOpen));
+    } catch {}
+  }, [sidebarOpen]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -263,61 +277,41 @@ function AdminDashboardContent() {
               <Menu size={18} />
             </button>
             <div className="flex items-center gap-1.5 text-xs sm:text-sm min-w-0 truncate">
-              <span className="text-zinc-500 font-medium hidden sm:inline">
-                Console
-              </span>
-              <span className="text-zinc-700 hidden sm:inline">/</span>
               <span className="font-semibold text-white truncate">
                 {currentLabel}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            {/* 5-Color Theme Switcher */}
-            <div className="flex items-center gap-1.5 sm:gap-2 rounded-full border border-zinc-800 bg-zinc-900/90 px-2 sm:px-3 py-1 sm:py-1.5 backdrop-blur-md shadow-lg">
-              <Palette
-                size={12}
-                className="text-zinc-400 mr-0.5 hidden xs:inline"
-              />
-              <span className="text-[11px] font-mono text-zinc-400 hidden md:inline">
-                Theme:
-              </span>
-              <div className="flex items-center gap-1 sm:gap-2">
-                {themes.map((t) => {
-                  const isSelected = t.id === themeId;
-                  return (
-                    <button
-                      key={t.id}
-                      id={`theme-btn-${t.id}`}
-                      type="button"
-                      onClick={() => setTheme(t.id)}
-                      title={`${t.name} (${t.label})`}
-                      className={`group relative size-4 sm:size-5 rounded-full transition-all duration-300 flex items-center justify-center cursor-pointer ${
-                        isSelected
-                          ? "scale-115 ring-2 ring-white/95 shadow-lg"
-                          : "hover:scale-110 opacity-70 hover:opacity-100"
-                      }`}
-                      style={{
-                        backgroundColor: t.accent,
-                        boxShadow: isSelected ? `0 0 12px ${t.glow}` : "none",
-                      }}
-                      aria-label={`Select ${t.name} theme`}
-                    >
-                      {isSelected && (
-                        <span className="size-1 sm:size-1.5 rounded-full bg-white shadow-xs" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              <span
-                className="text-[11px] font-mono font-semibold hidden lg:inline ml-1 transition-colors duration-300"
-                style={{ color: currentTheme.glow }}
-              >
-                {currentTheme.name}
-              </span>
-            </div>
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {location.pathname.startsWith("/admin/resume") && (
+              <>
+                <Link
+                  to="/resume-builder"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-200 text-xs font-semibold no-underline hover:border-zinc-700 hover:text-white hover:bg-zinc-800 transition-all whitespace-nowrap shadow-xs"
+                  title="Open Dedicated Resume Builder"
+                >
+                  <ExternalLink
+                    size={13}
+                    style={{ color: currentTheme.glow }}
+                    className="shrink-0"
+                  />
+                  <span className="hidden sm:inline">Dedicated Editor</span>
+                </Link>
+                <Link
+                  to="/resume-builder/view"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-200 text-xs font-semibold no-underline hover:border-zinc-700 hover:text-white hover:bg-zinc-800 transition-all whitespace-nowrap shadow-xs"
+                  title="Full Page Clean View"
+                >
+                  <Eye size={13} className="text-blue-400 shrink-0" />
+                  <span className="hidden sm:inline">Full-Page View</span>
+                </Link>
+              </>
+            )}
 
             {/* View Portfolio Button */}
             <a
@@ -333,18 +327,6 @@ function AdminDashboardContent() {
               />
               <span className="hidden min-[400px]:inline">Live Site</span>
             </a>
-
-            {/* User Avatar */}
-            <div
-              title={user?.name}
-              className="size-7 sm:size-8 rounded-full text-zinc-950 font-extrabold text-xs flex items-center justify-center cursor-pointer shadow-md transition-all duration-300 shrink-0"
-              style={{
-                background: `linear-gradient(135deg, ${currentTheme.accent}, ${currentTheme.glow})`,
-                boxShadow: `0 0 10px rgba(${currentThemeRgb}, 0.3)`,
-              }}
-            >
-              {user?.name?.charAt(0) || "A"}
-            </div>
           </div>
         </header>
 
@@ -363,8 +345,8 @@ function AdminDashboardContent() {
             <Route path="projects" element={<AdminProjects />} />
             <Route path="experience" element={<AdminExperience />} />
             <Route path="forms" element={<AdminFormBuilder />} />
-            <Route path="contact" element={<AdminContact />} />
             <Route path="settings" element={<AdminSettings />} />
+            <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
         </main>
       </div>

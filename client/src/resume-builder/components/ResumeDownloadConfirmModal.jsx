@@ -6,8 +6,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Loader2,
-  Sparkles,
-  ShieldCheck,
+  Eye,
+  EyeOff,
   RefreshCw,
 } from "lucide-react";
 import { renderResumeTemplate } from "../templatesRegistry";
@@ -26,6 +26,7 @@ export default function ResumeDownloadConfirmModal({
   const [isExporting, setIsExporting] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [exportError, setExportError] = useState(null);
+  const [showPreview, setShowPreview] = useState(false);
   const hiddenRenderRef = useRef(null);
 
   // Handle ESC key to cancel & close modal without downloading
@@ -48,6 +49,7 @@ export default function ResumeDownloadConfirmModal({
       document.body.style.overflow = "";
       setDownloadSuccess(false);
       setExportError(null);
+      setShowPreview(false);
     }
     return () => {
       document.body.style.overflow = "";
@@ -61,8 +63,6 @@ export default function ResumeDownloadConfirmModal({
   const candidateHeadline =
     approvedResume?.resumeData?.personalInfo?.headline ||
     "Full Stack Developer | MERN & React Specialist";
-  const templateTitle =
-    approvedResume?.title || approvedResume?.templateId || "Modern";
 
   const handleDownloadPdf = async () => {
     if (!approvedResume || loading) return;
@@ -119,46 +119,42 @@ export default function ResumeDownloadConfirmModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="resume-download-title"
-      className="fixed inset-0 z-[200] grid place-items-center p-4 bg-black/70 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-[1000] grid place-items-center p-3 sm:p-4 bg-black/70 backdrop-blur-md animate-fadeIn"
       onClick={(e) => {
         // Clicking backdrop closes without downloading
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-lg rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 sm:p-7 shadow-2xl transition-all">
-        {/* Top Close Button (Cancel without downloading) */}
-        <button
-          type="button"
-          id="resume-modal-close-x"
-          onClick={onClose}
-          className="absolute top-4 right-4 rounded-full p-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-          aria-label="Close dialog without downloading"
-          title="Cancel and close"
-        >
-          <X size={18} />
-        </button>
-
-        {/* Header Icon & Tag */}
-        <div className="flex items-center gap-3 mb-4">
-          <div className="grid size-11 place-items-center rounded-xl bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 border border-blue-500/20 shadow-xs">
-            <FileText size={22} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 font-bold">
-                Portfolio Resume
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                <ShieldCheck size={11} /> Verified Approved
-              </span>
+      <div
+        className={`relative w-full ${
+          showPreview ? "max-w-4xl h-[94vh]" : "max-w-lg max-h-[92vh]"
+        } flex flex-col rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-4 py-3 sm:px-5 sm:py-3.5 shadow-2xl transition-all overflow-hidden`}
+      >
+        {/* Thin Compact Header */}
+        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-zinc-100 dark:border-zinc-800/80 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="grid size-7 place-items-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 border border-blue-500/20 shrink-0">
+              <FileText size={14} />
             </div>
-            <h2
-              id="resume-download-title"
-              className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight"
-            >
-              Would you like to download my resume?
-            </h2>
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
+              <h2
+                id="resume-download-title"
+                className="text-sm font-bold text-zinc-900 dark:text-zinc-100 tracking-tight truncate"
+              >
+                {candidateName} — Resume
+              </h2>
+            </div>
           </div>
+          <button
+            type="button"
+            id="resume-modal-close-x"
+            onClick={onClose}
+            className="rounded-lg p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer shrink-0"
+            aria-label="Close dialog without downloading"
+            title="Cancel and close"
+          >
+            <X size={16} />
+          </button>
         </div>
 
         {/* Modal Body / Status States */}
@@ -200,21 +196,28 @@ export default function ResumeDownloadConfirmModal({
               </div>
             </div>
           </div>
+        ) : showPreview ? (
+          <div className="my-2 flex-1 min-h-0 overflow-y-auto overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-200/80 dark:bg-zinc-900 p-2 sm:p-3">
+            <div
+              className="mx-auto w-[794px] max-w-full rounded-sm shadow-lg resume-paper-surface"
+              style={{ backgroundColor: "#ffffff", color: "#111827" }}
+            >
+              {renderResumeTemplate(
+                approvedResume.templateId,
+                approvedResume.resumeData || {},
+              )}
+            </div>
+          </div>
         ) : (
           <div className="my-5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900/60 p-4 sm:p-5">
             {/* Candidate Metadata preview card */}
-            <div className="flex items-start justify-between gap-3 border-b border-zinc-200/80 dark:border-zinc-800 pb-3 mb-3">
-              <div>
-                <p className="text-base font-bold text-zinc-900 dark:text-zinc-100">
-                  {candidateName}
-                </p>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 line-clamp-1">
-                  {candidateHeadline}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-md bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
-                {templateTitle} Template
-              </span>
+            <div className="border-b border-zinc-200/80 dark:border-zinc-800 pb-3 mb-3">
+              <p className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+                {candidateName}
+              </p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 line-clamp-1">
+                {candidateHeadline}
+              </p>
             </div>
 
             {/* Resume Specifications */}
@@ -260,44 +263,57 @@ export default function ResumeDownloadConfirmModal({
           </div>
         )}
 
-        {/* Actions Group (Cancel + Download PDF) */}
-        <div className="mt-6 flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
-          {/* Cancel button: Closes the modal without downloading anything */}
+        {/* Thin Actions Footer (View Resume + Cancel + Download PDF) */}
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-zinc-100 dark:border-zinc-800/80 shrink-0">
           <button
             type="button"
-            id="resume-modal-cancel-btn"
-            onClick={onClose}
-            disabled={isExporting}
-            className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-850 px-4 py-2 text-xs sm:text-sm font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer disabled:opacity-50"
+            id="resume-modal-preview-btn"
+            onClick={() => setShowPreview((p) => !p)}
+            disabled={loading || !approvedResume}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer disabled:opacity-40"
           >
-            Cancel
+            {showPreview ? <EyeOff size={14} /> : <Eye size={14} />}
+            <span>{showPreview ? "Hide Preview" : "View Resume"}</span>
           </button>
 
-          {/* Download PDF button: Downloads currently approved resume */}
-          <button
-            type="button"
-            id="resume-modal-download-btn"
-            onClick={handleDownloadPdf}
-            disabled={loading || !approvedResume || isExporting}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 px-5 py-2 text-xs sm:text-sm font-bold text-white shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {isExporting ? (
-              <>
-                <Loader2 size={16} className="animate-spin" />
-                <span>Generating PDF...</span>
-              </>
-            ) : downloadSuccess ? (
-              <>
-                <CheckCircle2 size={16} />
-                <span>Downloaded!</span>
-              </>
-            ) : (
-              <>
-                <Download size={16} />
-                <span>Download PDF</span>
-              </>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            {/* Cancel button: Closes the modal without downloading anything */}
+            <button
+              type="button"
+              id="resume-modal-cancel-btn"
+              onClick={onClose}
+              disabled={isExporting}
+              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition cursor-pointer disabled:opacity-50"
+            >
+              Cancel
+            </button>
+
+            {/* Download PDF button: Downloads currently approved resume */}
+            <button
+              type="button"
+              id="resume-modal-download-btn"
+              onClick={handleDownloadPdf}
+              disabled={loading || !approvedResume || isExporting}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm shadow-blue-500/20 hover:shadow-blue-500/35 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {isExporting ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Generating PDF...</span>
+                </>
+              ) : downloadSuccess ? (
+                <>
+                  <CheckCircle2 size={14} />
+                  <span>Downloaded!</span>
+                </>
+              ) : (
+                <>
+                  <Download size={14} />
+                  <span>Download PDF</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -316,7 +332,10 @@ export default function ResumeDownloadConfirmModal({
             color: "#18181b",
           }}
         >
-          <div id="approved-resume-export-node" className="bg-white">
+          <div
+            id="approved-resume-export-node"
+            className="resume-paper-surface bg-white text-zinc-900"
+          >
             {renderResumeTemplate(
               approvedResume.templateId,
               approvedResume.resumeData || {},

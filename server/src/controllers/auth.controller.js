@@ -8,6 +8,17 @@ import { sendOtpEmailViaResend } from "../services/resend.service.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+async function isRegistrationAllowed(cleanEmail) {
+  if (process.env.ALLOW_OPEN_REGISTRATION === "true") return true;
+  const allowList = (process.env.ALLOWED_ADMIN_EMAILS || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  if (allowList.includes(cleanEmail)) return true;
+  const adminCount = await UserModel.countAdmins();
+  return adminCount === 0;
+}
+
 /**
  * Step 1: Send a cryptographically secure 6-digit OTP to user's email via Resend
  */
@@ -58,6 +69,15 @@ export async function sendRegistrationOtp(req, res, next) {
       return res.status(400).json({
         success: false,
         message: "Please provide your full name (minimum 2 characters).",
+      });
+    }
+
+    // Check if registration is permitted
+    if (!(await isRegistrationAllowed(cleanEmail))) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Admin registration is restricted. Please sign in with an existing administrator account.",
       });
     }
 
@@ -215,14 +235,29 @@ export async function completeRegistration(req, res, next) {
     const rawEmail = req.body.email || req.body.userEmail;
     const { name, password, confirmPassword, verificationToken } = req.body;
 
-    if (!rawEmail || !password || !verificationToken) {
+    if (
+      typeof rawEmail !== "string" ||
+      typeof password !== "string" ||
+      typeof verificationToken !== "string" ||
+      !rawEmail.trim() ||
+      !password ||
+      !verificationToken
+    ) {
       return res.status(400).json({
         success: false,
         message: "Email, password, and verification token are required.",
       });
     }
 
-    const cleanEmail = String(rawEmail).trim().toLowerCase();
+    const cleanEmail = rawEmail.trim().toLowerCase();
+
+    if (!(await isRegistrationAllowed(cleanEmail))) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Admin registration is restricted. Please sign in with an existing administrator account.",
+      });
+    }
 
     if (password.length < 8) {
       return res.status(400).json({
@@ -295,7 +330,12 @@ export async function login(req, res, next) {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
         message: "Email and password are required.",
@@ -366,7 +406,12 @@ export async function changePassword(req, res, next) {
   try {
     const { currentPassword, newPassword } = req.body;
 
-    if (!currentPassword || !newPassword) {
+    if (
+      typeof currentPassword !== "string" ||
+      typeof newPassword !== "string" ||
+      !currentPassword ||
+      !newPassword
+    ) {
       return res.status(400).json({
         success: false,
         message: "Current password and new password are required.",

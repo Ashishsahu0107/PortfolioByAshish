@@ -5,11 +5,15 @@ export function errorHandler(err, req, res, next) {
     err.statusCode ||
     err.status ||
     (err.name === "MulterError" || err.name === "ValidationError" ? 400 : 500);
-  const message = err.message || "Internal Server Error";
+  const isProd = process.env.NODE_ENV === "production";
+  const message =
+    isProd && statusCode >= 500
+      ? "Internal Server Error"
+      : err.message || "Internal Server Error";
 
   res.status(statusCode).json({
     success: false,
     message,
-    ...(process.env.NODE_ENV === "development" ? { stack: err.stack } : {}),
+    ...(!isProd ? { stack: err.stack } : {}),
   });
 }
