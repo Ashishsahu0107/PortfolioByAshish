@@ -369,7 +369,7 @@ function FormModal({ form, onSave, onClose }) {
             </div>
 
             {formData.fields.length === 0 ? (
-              <div className="p-8 text-center border-2 border-dashed border-gray-200 rounded-xl text-gray-400 text-xs">
+              <div className="p-8 text-center border-2 border-dashed border-zinc-800 rounded-xl text-zinc-400 text-xs">
                 No fields added yet. Click &quot;Add Field&quot; above to add
                 your first input.
               </div>
@@ -378,27 +378,27 @@ function FormModal({ form, onSave, onClose }) {
                 {formData.fields.map((f, idx) => (
                   <div
                     key={f.id || idx}
-                    className="p-3.5 bg-gray-50/80 border border-gray-200 rounded-xl hover:border-gray-300 transition-all flex items-start gap-3"
+                    className="p-4 bg-zinc-900/70 border border-zinc-800/90 rounded-xl hover:border-zinc-700 transition-all flex items-start gap-3"
                   >
                     {/* Reorder and Index */}
-                    <div className="flex flex-col items-center gap-1 pt-1 text-gray-400">
+                    <div className="flex flex-col items-center gap-1 pt-1 text-zinc-400">
                       <button
                         type="button"
                         onClick={() => moveField(idx, -1)}
                         disabled={idx === 0}
-                        className="p-1 rounded hover:bg-gray-200 disabled:opacity-20 cursor-pointer"
+                        className="p-1 rounded hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-25 cursor-pointer transition-colors"
                         title="Move up"
                       >
                         <ArrowUp size={12} />
                       </button>
-                      <span className="text-[10px] font-mono font-bold text-gray-400">
+                      <span className="text-[10px] font-mono font-bold text-zinc-400">
                         {idx + 1}
                       </span>
                       <button
                         type="button"
                         onClick={() => moveField(idx, 1)}
                         disabled={idx === formData.fields.length - 1}
-                        className="p-1 rounded hover:bg-gray-200 disabled:opacity-20 cursor-pointer"
+                        className="p-1 rounded hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-25 cursor-pointer transition-colors"
                         title="Move down"
                       >
                         <ArrowDown size={12} />
@@ -406,10 +406,10 @@ function FormModal({ form, onSave, onClose }) {
                     </div>
 
                     {/* Field Properties Grid */}
-                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-3 min-w-0">
                       {/* Field Key */}
                       <div className="sm:col-span-3">
-                        <label className="text-[10px] font-semibold text-gray-600 block mb-1">
+                        <label className="text-[11px] font-semibold text-zinc-300 block mb-1.5">
                           Field Key (Alphanumeric) *
                         </label>
                         <input
@@ -428,8 +428,8 @@ function FormModal({ form, onSave, onClose }) {
                       </div>
 
                       {/* Display Label */}
-                      <div className="sm:col-span-4">
-                        <label className="text-[10px] font-semibold text-gray-600 block mb-1">
+                      <div className="sm:col-span-3">
+                        <label className="text-[11px] font-semibold text-zinc-300 block mb-1.5">
                           Display Label *
                         </label>
                         <input
@@ -444,8 +444,8 @@ function FormModal({ form, onSave, onClose }) {
                       </div>
 
                       {/* Type Select */}
-                      <div className="sm:col-span-3">
-                        <label className="text-[10px] font-semibold text-gray-600 block mb-1">
+                      <div className="sm:col-span-4">
+                        <label className="text-[11px] font-semibold text-zinc-300 block mb-1.5">
                           Field Type
                         </label>
                         <select
@@ -464,8 +464,8 @@ function FormModal({ form, onSave, onClose }) {
                       </div>
 
                       {/* Required Toggle */}
-                      <div className="sm:col-span-2 flex items-center pt-5">
-                        <label className="flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer select-none">
+                      <div className="sm:col-span-2 flex items-center sm:pt-6">
+                        <label className="flex items-center gap-1.5 text-xs text-zinc-200 cursor-pointer select-none">
                           <input
                             type="checkbox"
                             checked={Boolean(f.required)}
@@ -476,9 +476,9 @@ function FormModal({ form, onSave, onClose }) {
                                 e.target.checked,
                               )
                             }
-                            className="w-3.5 h-3.5 accent-indigo-600 rounded"
+                            className="w-3.5 h-3.5 accent-amber-500 rounded cursor-pointer"
                           />
-                          <span className="font-semibold text-indigo-700">
+                          <span className="font-semibold text-amber-400">
                             Required
                           </span>
                         </label>
@@ -487,7 +487,7 @@ function FormModal({ form, onSave, onClose }) {
                       {/* Placeholder (for relevant types) */}
                       {f.type !== "checkbox" && f.type !== "file" && (
                         <div className="sm:col-span-6">
-                          <label className="text-[10px] font-semibold text-gray-500 block mb-1">
+                          <label className="text-[11px] font-semibold text-zinc-400 block mb-1.5">
                             Placeholder Text
                           </label>
                           <input
@@ -508,7 +508,7 @@ function FormModal({ form, onSave, onClose }) {
                       {/* Options Configuration for Dropdown / Radio */}
                       {(f.type === "dropdown" || f.type === "radio") && (
                         <div className="sm:col-span-6">
-                          <label className="text-[10px] font-semibold text-gray-600 block mb-1">
+                          <label className="text-[11px] font-semibold text-zinc-400 block mb-1.5">
                             Options (Comma-separated) *
                           </label>
                           <input
@@ -534,7 +534,7 @@ function FormModal({ form, onSave, onClose }) {
                             : "sm:col-span-6"
                         }
                       >
-                        <label className="text-[10px] font-semibold text-gray-500 block mb-1">
+                        <label className="text-[11px] font-semibold text-zinc-400 block mb-1.5">
                           Help Hint (Optional text below input)
                         </label>
                         <input
@@ -552,7 +552,7 @@ function FormModal({ form, onSave, onClose }) {
                     <button
                       type="button"
                       onClick={() => removeField(idx)}
-                      className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer self-center"
+                      className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-950/50 transition-colors cursor-pointer self-center shrink-0"
                       title="Remove field"
                     >
                       <Trash2 size={14} />
@@ -1064,58 +1064,54 @@ export default function AdminFormBuilder() {
 
   if (loading) {
     return (
-      <AdminSection
-        title="Form Builder & Submissions"
-        desc="Loading forms and user responses..."
-      >
-        <div className="flex items-center justify-center p-12 text-gray-500 gap-2">
-          <Loader2 size={20} className="animate-spin text-indigo-600" />
-          <span>Connecting to database...</span>
-        </div>
-      </AdminSection>
+      <div className="flex items-center justify-center p-12 text-zinc-400 gap-2">
+        <Loader2 size={20} className="animate-spin text-amber-400" />
+        <span>Connecting to database...</span>
+      </div>
     );
   }
 
+  const tabButtons = (
+    <>
+      <button
+        type="button"
+        onClick={() => setActiveTab("templates")}
+        className={[
+          "px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-all flex items-center gap-1.5 whitespace-nowrap",
+          activeTab === "templates"
+            ? "bg-gradient-to-br from-indigo-600 to-blue-500 text-white border-transparent shadow-[0_3px_10px_rgba(79,70,229,0.3)]"
+            : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800 hover:text-white",
+        ].join(" ")}
+      >
+        <Layers size={13} />
+        <span>Form Templates ({forms.length})</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setActiveTab("submissions")}
+        className={[
+          "px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-all flex items-center gap-1.5 whitespace-nowrap",
+          activeTab === "submissions"
+            ? "bg-gradient-to-br from-indigo-600 to-blue-500 text-white border-transparent shadow-[0_3px_10px_rgba(79,70,229,0.3)]"
+            : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800 hover:text-white",
+        ].join(" ")}
+      >
+        <Inbox size={13} />
+        <span>Submissions Received ({submissions.length})</span>
+      </button>
+    </>
+  );
+
   return (
-    <AdminSection
-      title="Form Builder & Submissions"
-      desc="Create custom interactive forms, manage field schemas, share public links, and view visitor responses."
-    >
-      {/* Navigation Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setActiveTab("templates")}
-            className={[
-              "px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-all flex items-center gap-1.5",
-              activeTab === "templates"
-                ? "bg-gradient-to-br from-indigo-600 to-blue-500 text-white border-transparent shadow-[0_3px_10px_rgba(79,70,229,0.3)]"
-                : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800 hover:text-white",
-            ].join(" ")}
-          >
-            <Layers size={13} />
-            <span>Form Templates ({forms.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("submissions")}
-            className={[
-              "px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-all flex items-center gap-1.5",
-              activeTab === "submissions"
-                ? "bg-gradient-to-br from-indigo-600 to-blue-500 text-white border-transparent shadow-[0_3px_10px_rgba(79,70,229,0.3)]"
-                : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800 hover:text-white",
-            ].join(" ")}
-          >
-            <Inbox size={13} />
-            <span>Submissions Received ({submissions.length})</span>
-          </button>
-        </div>
+    <div className="animate-[fadeUp_0.3s_ease]">
+      {/* Tabs on Left + Create Action on Right */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div className="flex items-center gap-2 flex-wrap">{tabButtons}</div>
 
         {activeTab === "templates" && (
           <button
             type="button"
-            className={`${btnPrimary} !px-3 !py-1.5 !text-xs cursor-pointer w-full sm:w-auto`}
+            className={`${btnPrimary} !px-3.5 !py-1.5 !text-xs cursor-pointer w-full sm:w-auto sm:ml-auto`}
             onClick={() => editModal.open({ ...EMPTY_FORM })}
           >
             <Plus size={13} />
@@ -1126,27 +1122,27 @@ export default function AdminFormBuilder() {
 
       {activeTab === "templates" ? (
         /* Form Templates List */
-        <div className="flex flex-col gap-4">
-          {forms.length === 0 ? (
-            <div className="p-12 text-center border-2 border-dashed border-zinc-800 rounded-2xl bg-zinc-950/60">
-              <h3 className="text-base font-bold text-zinc-200 mb-1">
-                No Custom Forms Yet
-              </h3>
-              <p className="text-xs text-zinc-400 max-w-sm mx-auto mb-5">
-                Create custom forms with text, email, phone, dropdowns, and file
-                upload fields to share with visitors.
-              </p>
-              <button
-                type="button"
-                className={btnPrimary}
-                onClick={() => editModal.open({ ...EMPTY_FORM })}
-              >
-                <Plus size={13} />
-                <span>Create Your First Form</span>
-              </button>
-            </div>
-          ) : (
-            forms.map((f) => {
+        forms.length === 0 ? (
+          <div className="p-12 text-center border-2 border-dashed border-zinc-800 rounded-2xl bg-zinc-950/60">
+            <h3 className="text-base font-bold text-zinc-200 mb-1">
+              No Custom Forms Yet
+            </h3>
+            <p className="text-xs text-zinc-400 max-w-sm mx-auto mb-5">
+              Create custom forms with text, email, phone, dropdowns, and file
+              upload fields to share with visitors.
+            </p>
+            <button
+              type="button"
+              className={btnPrimary}
+              onClick={() => editModal.open({ ...EMPTY_FORM })}
+            >
+              <Plus size={13} />
+              <span>Create Your First Form</span>
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            {forms.map((f) => {
               const formSubmissionsCount = submissions.filter(
                 (s) => s.formId === f.id || s.formSlug === f.slug,
               ).length;
@@ -1154,119 +1150,128 @@ export default function AdminFormBuilder() {
               return (
                 <AdminCard
                   key={f.id}
-                  className="transition-all hover:border-zinc-700/80"
+                  className="transition-all hover:border-zinc-700/80 flex flex-col justify-between h-full"
                 >
-                  <div className="flex flex-col gap-3">
-                    {/* Header info */}
-                    <div>
-                      {/* Title & Status Badges */}
-                      <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                        <h3 className="text-base font-bold text-zinc-100 m-0">
-                          {f.name}
-                        </h3>
-                        <span className="font-mono text-xs text-zinc-400 bg-zinc-950 px-2 py-0.5 rounded border border-zinc-800">
-                          slug: #{f.slug}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleTogglePublish(f)}
-                          className={f.enabled ? badgeGreen : badgeOrange}
-                          title="Click to toggle publish status"
-                        >
-                          {f.enabled ? "Live / Accepting" : "Draft / Paused"}
-                        </button>
-                        <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-zinc-950 text-zinc-400 border border-zinc-800 font-semibold">
-                          {formSubmissionsCount} submissions
-                        </span>
+                  <div className="flex flex-col gap-3.5 h-full justify-between">
+                    <div className="flex flex-col gap-3">
+                      {/* Header Row: Title & Slug on left, Status & Submissions on right */}
+                      <div className="flex items-start justify-between gap-3 flex-wrap">
+                        <div className="min-w-0">
+                          <h3 className="text-base font-bold text-zinc-100 m-0 truncate">
+                            {f.name}
+                          </h3>
+                          <span className="inline-block mt-1 font-mono text-[11px] text-zinc-400 bg-zinc-950 px-2 py-0.5 rounded border border-zinc-800">
+                            slug: #{f.slug}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePublish(f)}
+                            className={f.enabled ? badgeGreen : badgeOrange}
+                            title="Click to toggle publish status"
+                          >
+                            {f.enabled ? "Live / Accepting" : "Draft / Paused"}
+                          </button>
+                          <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-zinc-950 text-zinc-300 border border-zinc-800 font-semibold">
+                            {formSubmissionsCount} submissions
+                          </span>
+                        </div>
                       </div>
 
-                      <p className="text-xs text-zinc-400 m-0 mb-3 leading-relaxed">
+                      <p className="text-xs text-zinc-400 m-0 leading-relaxed line-clamp-2">
                         {f.description || "Interactive portfolio custom form"}
                       </p>
 
-                      {/* Fields Chips */}
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-semibold text-zinc-400">
-                          Fields ({f.fields?.length || 0}):
-                        </span>
-                        {(f.fields || []).map((field, i) => (
-                          <span key={i} className={badgeBlue}>
-                            {field.label} ({field.type})
-                            {field.required ? " *" : ""}
-                          </span>
-                        ))}
+                      {/* Fields Container */}
+                      <div className="rounded-xl bg-zinc-950/60 border border-zinc-800/80 p-3">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">
+                          Fields ({f.fields?.length || 0})
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {(f.fields || []).map((field, i) => (
+                            <span key={i} className={badgeBlue}>
+                              {field.label} ({field.type})
+                              {field.required ? " *" : ""}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Actions Toolbar - Sits at bottom, 100% width, cleanly wrapping pills */}
-                    <div className="pt-3 border-t border-zinc-800/80 flex items-center gap-2 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => copyShareLink(f.slug)}
-                        className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer`}
-                        title="Copy Public Link"
-                      >
-                        <Copy size={13} />
-                        <span>Share Link</span>
-                      </button>
+                    {/* Actions Footer */}
+                    <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => copyShareLink(f.slug)}
+                          className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer`}
+                          title="Copy Public Link"
+                        >
+                          <Copy size={13} />
+                          <span>Share Link</span>
+                        </button>
 
-                      <a
-                        href={`/form/${f.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer no-underline`}
-                        title="Open in new tab"
-                      >
-                        <ExternalLink size={13} />
-                        <span>Public Page</span>
-                      </a>
+                        <a
+                          href={`/form/${f.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer no-underline`}
+                          title="Open in new tab"
+                        >
+                          <ExternalLink size={13} />
+                          <span>Public Page</span>
+                        </a>
 
-                      <button
-                        type="button"
-                        onClick={() => previewModal.open(f)}
-                        className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer`}
-                        title="Live Preview"
-                      >
-                        <Eye size={13} />
-                        <span>Preview</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => previewModal.open(f)}
+                          className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer`}
+                          title="Live Preview"
+                        >
+                          <Eye size={13} />
+                          <span>Preview</span>
+                        </button>
+                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicateForm(f)}
-                        className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer`}
-                        title="Duplicate this form"
-                      >
-                        <Layers size={13} />
-                        <span>Duplicate</span>
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleDuplicateForm(f)}
+                          className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer`}
+                          title="Duplicate this form"
+                        >
+                          <Layers size={13} />
+                          <span>Duplicate</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => editModal.open(f)}
-                        className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer`}
-                        title="Edit Schema"
-                      >
-                        <Pencil size={13} />
-                        <span>Edit</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => editModal.open(f)}
+                          className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer`}
+                          title="Edit Schema"
+                        >
+                          <Pencil size={13} />
+                          <span>Edit</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => deleteModal.open(f)}
-                        className={`${btnDanger} !px-2.5 !py-1 !text-xs cursor-pointer`}
-                        aria-label="Delete form"
-                        title="Delete form"
-                      >
-                        <Trash2 size={13} />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteModal.open(f)}
+                          className={`${btnDanger} !px-2.5 !py-1 !text-xs cursor-pointer`}
+                          aria-label="Delete form"
+                          title="Delete form"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </AdminCard>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        )
       ) : (
         /* Submissions Management Tab */
         <AdminCard title="Form Submissions Inbox" icon={Inbox}>
@@ -1592,6 +1597,6 @@ export default function AdminFormBuilder() {
           </div>
         </div>
       )}
-    </AdminSection>
+    </div>
   );
 }

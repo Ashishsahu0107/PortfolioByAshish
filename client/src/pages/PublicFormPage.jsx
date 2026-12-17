@@ -122,18 +122,55 @@ function buildInitialValues(fields = []) {
   return initial;
 }
 
+function getFormCacheKey(slug) {
+  return `portfolio_form_cache_${slug}`;
+}
+
+function getCachedForm(slug) {
+  if (typeof window === "undefined" || !slug) return null;
+  try {
+    const raw = localStorage.getItem(getFormCacheKey(slug));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && parsed.data) {
+        return parsed.data;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+function setCachedForm(slug, data) {
+  if (typeof window === "undefined" || !slug || !data) return;
+  try {
+    localStorage.setItem(
+      getFormCacheKey(slug),
+      JSON.stringify({ data, timestamp: Date.now() }),
+    );
+  } catch {}
+}
+
+function getInitialForm(slug) {
+  const cached = getCachedForm(slug);
+  if (cached) return cached;
+  if (slug === "contact") return DEFAULT_CONTACT_FORM;
+  return null;
+}
+
 export default function PublicFormPage() {
   const { developer } = useDeveloper();
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const isEmbed = searchParams.get("embed") === "true";
 
-  const [form, setForm] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState(() => getInitialForm(slug));
+  const [loading, setLoading] = useState(() => !getInitialForm(slug));
   const [notFound, setNotFound] = useState(false);
 
   // Form values state
-  const [values, setValues] = useState({});
+  const [values, setValues] = useState(() =>
+    buildInitialValues(getInitialForm(slug)?.fields || []),
+  );
   const [files, setFiles] = useState({});
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -143,24 +180,53 @@ export default function PublicFormPage() {
 
   const loadForm = useCallback(async () => {
     if (!slug) return;
-    setLoading(true);
+    const initial = getInitialForm(slug);
+    if (initial) {
+      setForm(initial);
+      setValues((prev) =>
+        Object.keys(prev).length > 0
+          ? prev
+          : buildInitialValues(initial.fields),
+      );
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setNotFound(false);
+
     try {
-      const data = await formsApi.getById(slug);
+      let data = null;
+      if (
+        typeof window !== "undefined" &&
+        window.__PREFETCHED_FORM_PROMISE__?.slug === slug
+      ) {
+        const prefetched = await window.__PREFETCHED_FORM_PROMISE__.promise;
+        window.__PREFETCHED_FORM_PROMISE__ = null;
+        if (prefetched?.success && prefetched?.data) {
+          data = prefetched.data;
+        }
+      }
+
+      if (!data) {
+        data = await formsApi.getById(slug);
+      }
+
       if (data) {
         setForm(data);
-        setValues(buildInitialValues(data.fields));
+        setCachedForm(slug, data);
+        setValues((prev) => ({
+          ...buildInitialValues(data.fields),
+          ...prev,
+        }));
       } else if (slug === "contact") {
         setForm(DEFAULT_CONTACT_FORM);
-        setValues(buildInitialValues(DEFAULT_CONTACT_FORM.fields));
-      } else {
+      } else if (!initial) {
         setNotFound(true);
       }
     } catch {
       if (slug === "contact") {
-        setForm(DEFAULT_CONTACT_FORM);
-        setValues(buildInitialValues(DEFAULT_CONTACT_FORM.fields));
-      } else {
+        setForm((prev) => prev || DEFAULT_CONTACT_FORM);
+      } else if (!initial) {
         setNotFound(true);
       }
     } finally {

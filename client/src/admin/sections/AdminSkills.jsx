@@ -386,26 +386,18 @@ export default function AdminSkills() {
 
   if (loading) {
     return (
-      <AdminSection
-        title="Skills & Toolkit"
-        desc="Loading skills from database..."
-      >
-        <div className="flex items-center justify-center p-12 text-gray-500 gap-2">
-          <Loader2 size={20} className="animate-spin text-indigo-600" />
-          <span>Connecting to database...</span>
-        </div>
-      </AdminSection>
+      <div className="flex items-center justify-center p-12 text-zinc-400 gap-2">
+        <Loader2 size={20} className="animate-spin text-amber-400" />
+        <span>Connecting to database...</span>
+      </div>
     );
   }
 
   return (
-    <AdminSection
-      title="Skills & Technologies"
-      desc="Create, edit, and organize skill categories and tools with instant database synchronization."
-    >
+    <div className="animate-[fadeUp_0.3s_ease]">
       <div className="flex flex-col gap-6">
         {/* Categories Tabs & Add Category */}
-        <div className="flex items-center justify-between gap-3 flex-wrap border-b border-gray-200 pb-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap border-b border-zinc-800 pb-3">
           <div className="flex items-center gap-2 flex-wrap">
             {categories.map((cat) => (
               <button
@@ -452,7 +444,7 @@ export default function AdminSkills() {
                 <button
                   type="button"
                   onClick={() => deleteCategoryModal.open(activeCategory)}
-                  className="p-1 text-gray-400 hover:text-red-500 rounded hover:bg-red-50"
+                  className="p-1.5 text-zinc-400 hover:text-red-400 rounded-lg hover:bg-red-950/50 transition-colors cursor-pointer"
                   title="Delete Category"
                 >
                   <Trash2 size={13} />
@@ -476,7 +468,7 @@ export default function AdminSkills() {
             }
           >
             {!activeCategory.skills || activeCategory.skills.length === 0 ? (
-              <div className="py-8 text-center text-sm text-gray-400 italic">
+              <div className="py-8 text-center text-sm text-zinc-400 italic">
                 No skills in this category yet. Click &quot;Add Skill&quot; to
                 add technologies.
               </div>
@@ -485,24 +477,27 @@ export default function AdminSkills() {
                 {activeCategory.skills.map((skill, sIdx) => (
                   <div
                     key={sIdx}
-                    className="flex flex-col justify-between p-3.5 rounded-lg border border-gray-200 bg-gray-50/70 hover:bg-white transition-all shadow-2xs"
+                    className="flex flex-col justify-between p-3.5 rounded-xl border border-zinc-800/90 bg-zinc-950/70 hover:bg-zinc-900 hover:border-zinc-700 transition-all shadow-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-col">
-                        <span className="font-semibold text-gray-900 text-sm">
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-semibold text-zinc-100 text-sm truncate">
                           {skill.name}
                         </span>
-                        <span className="text-xs text-gray-400 font-mono">
-                          {skill.icon || "Code2"} · Level {skill.level}%
+                        <span className="text-xs text-zinc-400 font-mono">
+                          {skill.icon || "Code2"} · Level{" "}
+                          <span className="text-amber-400 font-semibold">
+                            {skill.level}%
+                          </span>
                         </span>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() =>
                             skillModal.open({ ...skill, index: sIdx })
                           }
-                          className="p-1 text-gray-400 hover:text-indigo-600 rounded hover:bg-indigo-50"
+                          className="p-1.5 text-zinc-400 hover:text-amber-400 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
                           title="Edit skill"
                         >
                           <Pencil size={12} />
@@ -512,7 +507,7 @@ export default function AdminSkills() {
                           onClick={() =>
                             deleteSkillModal.open({ ...skill, index: sIdx })
                           }
-                          className="p-1 text-gray-400 hover:text-red-500 rounded hover:bg-red-50"
+                          className="p-1.5 text-zinc-400 hover:text-red-400 rounded-lg hover:bg-red-950/50 transition-colors cursor-pointer"
                           title="Delete skill"
                         >
                           <Trash2 size={12} />
@@ -520,7 +515,7 @@ export default function AdminSkills() {
                       </div>
                     </div>
                     {skill.description && (
-                      <p className="mt-2 text-xs text-gray-500 m-0 line-clamp-2">
+                      <p className="mt-2 text-xs text-zinc-400 m-0 line-clamp-2">
                         {skill.description}
                       </p>
                     )}
@@ -530,7 +525,7 @@ export default function AdminSkills() {
             )}
           </AdminCard>
         ) : (
-          <div className="p-12 text-center text-gray-400 text-sm">
+          <div className="p-12 text-center text-zinc-400 text-sm">
             No skill categories found. Click &quot;Add Category&quot; to create
             one.
           </div>
@@ -576,6 +571,6 @@ export default function AdminSkills() {
       )}
 
       <Toast toast={toast} />
-    </AdminSection>
+    </div>
   );
 }

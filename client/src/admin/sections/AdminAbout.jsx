@@ -486,7 +486,7 @@ export default function AdminAbout() {
           }
         >
           {!form.focusAreas || form.focusAreas.length === 0 ? (
-            <div className="py-6 text-center text-sm text-gray-400 italic">
+            <div className="py-6 text-center text-sm text-zinc-400 italic">
               No focus areas added yet. Click &quot;Add Focus Area&quot; above
               to create one.
             </div>
@@ -495,18 +495,18 @@ export default function AdminAbout() {
               {form.focusAreas.map((area, idx) => (
                 <div
                   key={idx}
-                  className="flex items-start justify-between gap-3 p-3.5 rounded-lg border border-gray-200 bg-gray-50/70 hover:bg-white transition-all shadow-2xs"
+                  className="flex items-start justify-between gap-3 p-3.5 rounded-xl border border-zinc-800/90 bg-zinc-950/70 hover:bg-zinc-900 hover:border-zinc-700 transition-all shadow-xs"
                 >
                   <div className="flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600 font-bold">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/20 font-bold shrink-0">
                         {area.icon || "Code2"}
                       </span>
-                      <strong className="text-sm font-semibold text-gray-900 truncate">
+                      <strong className="text-sm font-semibold text-zinc-100 truncate">
                         {area.title}
                       </strong>
                     </div>
-                    <p className="text-xs text-gray-500 line-clamp-2 m-0">
+                    <p className="text-xs text-zinc-400 line-clamp-2 m-0">
                       {area.description}
                     </p>
                   </div>
@@ -514,7 +514,7 @@ export default function AdminAbout() {
                     <button
                       type="button"
                       onClick={() => focusModal.open({ ...area, index: idx })}
-                      className="p-1 text-gray-400 hover:text-indigo-600 rounded hover:bg-indigo-50"
+                      className="p-1.5 text-zinc-400 hover:text-amber-400 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
                       title="Edit focus area"
                     >
                       <Pencil size={13} />
@@ -524,7 +524,7 @@ export default function AdminAbout() {
                       onClick={() =>
                         deleteFocusModal.open({ ...area, index: idx })
                       }
-                      className="p-1 text-gray-400 hover:text-red-500 rounded hover:bg-red-50"
+                      className="p-1.5 text-zinc-400 hover:text-red-400 rounded-lg hover:bg-red-950/50 transition-colors cursor-pointer"
                       title="Delete focus area"
                     >
                       <Trash2 size={13} />
@@ -552,7 +552,7 @@ export default function AdminAbout() {
           }
         >
           {!form.stats || form.stats.length === 0 ? (
-            <div className="py-6 text-center text-sm text-gray-400 italic">
+            <div className="py-6 text-center text-sm text-zinc-400 italic">
               No metrics added yet. Click &quot;Add Metric&quot; to configure
               your stats bar.
             </div>
@@ -561,17 +561,17 @@ export default function AdminAbout() {
               {form.stats.map((stat, idx) => (
                 <div
                   key={idx}
-                  className="flex flex-col justify-between p-3 rounded-lg border border-gray-200 bg-gray-50/70 hover:bg-white transition-all shadow-2xs"
+                  className="flex flex-col justify-between p-3.5 rounded-xl border border-zinc-800/90 bg-zinc-950/70 hover:bg-zinc-900 hover:border-zinc-700 transition-all shadow-xs"
                 >
                   <div className="flex items-start justify-between">
-                    <span className="font-serif text-2xl font-bold text-indigo-600">
+                    <span className="font-serif text-2xl font-bold text-amber-400">
                       {stat.value}
                     </span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => statModal.open({ ...stat, index: idx })}
-                        className="p-1 text-gray-400 hover:text-indigo-600 rounded hover:bg-indigo-50"
+                        className="p-1 text-zinc-400 hover:text-amber-400 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
                         title="Edit metric"
                       >
                         <Pencil size={12} />
@@ -581,14 +581,14 @@ export default function AdminAbout() {
                         onClick={() =>
                           deleteStatModal.open({ ...stat, index: idx })
                         }
-                        className="p-1 text-gray-400 hover:text-red-500 rounded hover:bg-red-50"
+                        className="p-1 text-zinc-400 hover:text-red-400 rounded-lg hover:bg-red-950/50 transition-colors cursor-pointer"
                         title="Delete metric"
                       >
                         <Trash2 size={12} />
                       </button>
                     </div>
                   </div>
-                  <span className="mt-1 font-mono text-[10px] uppercase text-gray-500 font-semibold tracking-wider">
+                  <span className="mt-1.5 font-mono text-[10px] uppercase text-zinc-400 font-semibold tracking-wider">
                     {stat.label}
                   </span>
                 </div>

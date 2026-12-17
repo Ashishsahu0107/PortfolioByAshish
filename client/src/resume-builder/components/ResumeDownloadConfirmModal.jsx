@@ -93,7 +93,10 @@ export default function ResumeDownloadConfirmModal({
       }
 
       // 3. Export to high-DPI A4 PDF
-      const customFileName = `${candidateName.trim().replace(/\s+/g, "_")}_${templateTitle}_Resume`;
+      const templateLabel = (approvedResume?.templateId || "Modern")
+        .trim()
+        .replace(/[^a-zA-Z0-9]+/g, "_");
+      const customFileName = `${candidateName.trim().replace(/\s+/g, "_")}_${templateLabel}_Resume`;
       await exportResumeToPdf(targetEl, customFileName);
 
       setDownloadSuccess(true);

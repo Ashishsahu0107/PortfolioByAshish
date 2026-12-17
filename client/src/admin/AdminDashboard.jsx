@@ -60,7 +60,7 @@ const NAV_ITEMS = [
 
 function AdminDashboardContent() {
   const { user, logout } = useAuth();
-  const { currentTheme, themeId, setTheme, themes } = useAdminTheme();
+  const { currentTheme, compactMode } = useAdminTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(() => {
@@ -95,12 +95,21 @@ function AdminDashboardContent() {
     }
   };
 
+  const TOPBAR_TITLES = {
+    "/admin/home": "Home / Hero Section",
+    "/admin/sections": "Dynamic Section Management",
+    "/admin/about": "About Section",
+    "/admin/skills": "Skills & Technologies",
+  };
+
   const currentLabel =
+    TOPBAR_TITLES[location.pathname] ||
     NAV_ITEMS.find((item) =>
       item.exact
         ? location.pathname === item.path
         : location.pathname.startsWith(item.path) && item.path !== "/admin",
-    )?.label || "Dashboard";
+    )?.label ||
+    "Dashboard";
 
   // Calculate RGB string for dynamic rgba overlays
   const hex = (currentTheme.accent || "#f59e0b").replace("#", "");
@@ -111,7 +120,9 @@ function AdminDashboardContent() {
 
   return (
     <div
-      className="admin-dashboard-scope flex min-h-screen bg-zinc-950 text-zinc-100 font-sans antialiased selection:bg-amber-500/30"
+      className={`admin-dashboard-scope flex min-h-screen bg-zinc-950 text-zinc-100 font-sans antialiased selection:bg-amber-500/30 ${
+        compactMode ? "admin-compact" : ""
+      }`}
       style={{
         "--admin-accent": currentTheme.accent,
         "--admin-glow": currentTheme.glow,
@@ -281,6 +292,10 @@ function AdminDashboardContent() {
                 {currentLabel}
               </span>
             </div>
+            <div
+              id="admin-topbar-slot"
+              className="hidden md:flex items-center gap-2 ml-2 shrink-0"
+            />
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">

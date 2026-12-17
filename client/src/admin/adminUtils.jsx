@@ -82,19 +82,9 @@ export function ConfirmModal({ title, message, onConfirm, onCancel }) {
   );
 }
 
-/** Section wrapper */
-export function AdminSection({ title, desc, children }) {
-  return (
-    <div className="animate-[fadeUp_0.3s_ease]">
-      <div className="mb-4 sm:mb-6">
-        <h1 className="text-xl sm:text-2xl font-bold text-zinc-100 m-0 mb-1">
-          {title}
-        </h1>
-        {desc && <p className="text-xs sm:text-sm text-zinc-400 m-0">{desc}</p>}
-      </div>
-      {children}
-    </div>
-  );
+/** Section wrapper (title & description moved to AdminDashboard topbar) */
+export function AdminSection({ children }) {
+  return <div className="animate-[fadeUp_0.3s_ease]">{children}</div>;
 }
 
 /** Reusable card with dark surface & theme accents */
@@ -107,10 +97,10 @@ export function AdminCard({
 }) {
   return (
     <div
-      className={`bg-zinc-900/85 border border-zinc-800/90 rounded-2xl p-4 sm:p-6 shadow-xl backdrop-blur-xl transition-all ${className}`}
+      className={`admin-card bg-zinc-900/85 border border-zinc-800/90 rounded-2xl p-4 sm:p-6 shadow-xl backdrop-blur-xl transition-all ${className}`}
     >
       {title && (
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-zinc-800/80 flex-wrap gap-2">
+        <div className="admin-card-header flex items-center justify-between mb-4 pb-3 border-b border-zinc-800/80 flex-wrap gap-2">
           <h2 className="text-base font-bold text-zinc-100 m-0 flex items-center gap-2">
             {Icon && (
               <Icon

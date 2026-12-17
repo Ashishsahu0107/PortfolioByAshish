@@ -67,18 +67,41 @@
           var isLocal =
             window.location.hostname === "localhost" ||
             window.location.hostname === "127.0.0.1";
-          var apiUrl = isLocal
-            ? "http://localhost:5000/api/portfolio-bundle"
-            : "https://portfoliobyashish.onrender.com/api/portfolio-bundle";
-          window.__PORTFOLIO_BUNDLE_PROMISE__ = fetch(apiUrl, {
-            headers: { Accept: "application/json" },
-          })
+          var apiBase = isLocal
+            ? "http://localhost:5000/api"
+            : "https://portfoliobyashish.onrender.com/api";
+          window.__PORTFOLIO_BUNDLE_PROMISE__ = fetch(
+            apiBase + "/portfolio-bundle",
+            {
+              headers: { Accept: "application/json" },
+            },
+          )
             .then(function (r) {
               return r.json();
             })
             .catch(function () {
               return null;
             });
+
+          var formMatch = window.location.pathname.match(/^\/form\/([^/]+)/);
+          if (formMatch && formMatch[1]) {
+            var formSlug = decodeURIComponent(formMatch[1]);
+            window.__PREFETCHED_FORM_PROMISE__ = {
+              slug: formSlug,
+              promise: fetch(
+                apiBase + "/forms/" + encodeURIComponent(formSlug),
+                {
+                  headers: { Accept: "application/json" },
+                },
+              )
+                .then(function (r) {
+                  return r.json();
+                })
+                .catch(function () {
+                  return null;
+                }),
+            };
+          }
         } catch (e) {}
       })();
     </script>

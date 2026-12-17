@@ -246,6 +246,38 @@
   animation: adminTabFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* ── Compact Mode Density Overrides ── */
+.admin-dashboard-scope.admin-compact main.admin-tab-content {
+  padding: 0.875rem !important;
+}
+
+@media (min-width: 1024px) {
+  .admin-dashboard-scope.admin-compact main.admin-tab-content {
+    padding: 1.25rem !important;
+  }
+}
+
+.admin-dashboard-scope.admin-compact .admin-card {
+  padding: 0.875rem 1rem !important;
+  border-radius: 0.75rem !important;
+}
+
+.admin-dashboard-scope.admin-compact .admin-card-header {
+  margin-bottom: 0.75rem !important;
+  padding-bottom: 0.5rem !important;
+}
+
+.admin-dashboard-scope.admin-compact table th,
+.admin-dashboard-scope.admin-compact table td {
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;
+}
+
+.admin-dashboard-scope.admin-compact aside nav a {
+  padding-top: 0.45rem !important;
+  padding-bottom: 0.45rem !important;
+}
+
 @keyframes adminTabFadeIn {
   from {
     opacity: 0.88;

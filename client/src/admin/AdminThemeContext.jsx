@@ -5,7 +5,28 @@ const AdminThemeContext = createContext(null);
 
 export function AdminThemeProvider({ children }) {
   const [themeId, setThemeId] = useState(() => {
-    return localStorage.getItem("secret_login_theme") || "amber";
+    try {
+      return localStorage.getItem("secret_login_theme") || "amber";
+    } catch {
+      return "amber";
+    }
+  });
+
+  const [compactMode, setCompactModeState] = useState(() => {
+    try {
+      return localStorage.getItem("admin_compact_mode") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const [showTips, setShowTipsState] = useState(() => {
+    try {
+      const saved = localStorage.getItem("admin_show_tips");
+      return saved === null ? true : saved === "true";
+    } catch {
+      return true;
+    }
   });
 
   const currentTheme =
@@ -13,7 +34,29 @@ export function AdminThemeProvider({ children }) {
 
   const setTheme = (id) => {
     setThemeId(id);
-    localStorage.setItem("secret_login_theme", id);
+    try {
+      localStorage.setItem("secret_login_theme", id);
+    } catch {}
+  };
+
+  const setCompactMode = (value) => {
+    setCompactModeState((prev) => {
+      const next = typeof value === "function" ? value(prev) : Boolean(value);
+      try {
+        localStorage.setItem("admin_compact_mode", String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const setShowTips = (value) => {
+    setShowTipsState((prev) => {
+      const next = typeof value === "function" ? value(prev) : Boolean(value);
+      try {
+        localStorage.setItem("admin_show_tips", String(next));
+      } catch {}
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -42,7 +85,16 @@ export function AdminThemeProvider({ children }) {
 
   return (
     <AdminThemeContext.Provider
-      value={{ currentTheme, themeId, setTheme, themes: LOGIN_THEMES }}
+      value={{
+        currentTheme,
+        themeId,
+        setTheme,
+        themes: LOGIN_THEMES,
+        compactMode,
+        setCompactMode,
+        showTips,
+        setShowTips,
+      }}
     >
       {children}
     </AdminThemeContext.Provider>
@@ -57,6 +109,10 @@ export function useAdminTheme() {
       themeId: "amber",
       setTheme: () => {},
       themes: LOGIN_THEMES,
+      compactMode: false,
+      setCompactMode: () => {},
+      showTips: true,
+      setShowTips: () => {},
     };
   }
   return ctx;

@@ -35,6 +35,7 @@ export async function getFormByIdOrSlug(req, res, next) {
         .status(404)
         .json({ success: false, message: "Form not found." });
     }
+    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
     return res.json({ success: true, data: form });
   } catch (err) {
     cleanupUploadedFiles(req.files);

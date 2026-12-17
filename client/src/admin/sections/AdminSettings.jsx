@@ -1,40 +1,29 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  User,
-  Palette,
-  Lock,
-  ShieldAlert,
-  LogOut,
-  Info,
-  Loader2,
-  Check,
-} from "lucide-react";
+import { User, Palette, Lock, Info, Loader2, Check } from "lucide-react";
 import {
   AdminSection,
   AdminCard,
   useToast,
   Toast,
-  ConfirmModal,
-  useModal,
   inputCls,
   btnPrimary,
-  btnDanger,
 } from "../adminUtils";
 import { useAuth } from "../../auth/AuthContext";
 import { useAdminTheme } from "../AdminThemeContext";
 
 export default function AdminSettings() {
-  const { user, logout, changePassword } = useAuth();
-  const { currentTheme, themeId, setTheme, themes } = useAdminTheme();
-  const navigate = useNavigate();
+  const { user, changePassword } = useAuth();
+  const {
+    themeId,
+    setTheme,
+    themes,
+    compactMode,
+    setCompactMode,
+    showTips,
+    setShowTips,
+  } = useAdminTheme();
   const { toast, showToast } = useToast();
-  const logoutModal = useModal();
 
-  const [appearance, setAppearance] = useState({
-    compactMode: false,
-    showTips: true,
-  });
   const [security, setSecurity] = useState({
     currentPassword: "",
     newPassword: "",
@@ -71,11 +60,6 @@ export default function AdminSettings() {
     } finally {
       setSavingPassword(false);
     }
-  };
-
-  const handleLogout = () => {
-    logout();
-    navigate("/secret-login", { replace: true });
   };
 
   const INFO_ROWS = [
@@ -118,22 +102,24 @@ export default function AdminSettings() {
               {user?.name?.charAt(0) || "A"}
             </div>
             <div>
-              <p className="m-0 text-base font-bold text-gray-900">
+              <p className="m-0 text-base font-bold text-zinc-100">
                 {user?.name}
               </p>
-              <p className="m-0 text-sm text-gray-500">{user?.role}</p>
+              <p className="m-0 text-sm text-zinc-400">{user?.role}</p>
             </div>
           </div>
-          <div className="flex flex-col">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {INFO_ROWS.map(({ label, value }) => (
               <div
                 key={label}
-                className="flex gap-2.5 py-2 border-b border-gray-100 last:border-0"
+                className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-zinc-800/80 bg-zinc-950/60"
               >
-                <span className="text-xs font-semibold text-gray-400 w-24 shrink-0">
+                <span className="text-xs font-semibold text-zinc-400 shrink-0">
                   {label}
                 </span>
-                <span className="text-sm text-gray-700">{value}</span>
+                <span className="text-sm text-zinc-100 truncate text-right">
+                  {value}
+                </span>
               </div>
             ))}
           </div>
@@ -143,7 +129,7 @@ export default function AdminSettings() {
         <AdminCard title="Appearance & Accent Theme" icon={Palette}>
           <div className="flex flex-col gap-5">
             <div>
-              <p className="text-xs font-semibold text-zinc-300 m-0 mb-2">
+              <p className="text-xs font-semibold text-zinc-300 m-0 mb-3">
                 Console Accent Palette (5 Themes)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -154,24 +140,25 @@ export default function AdminSettings() {
                       key={t.id}
                       type="button"
                       onClick={() => setTheme(t.id)}
-                      className={`flex flex-col items-center justify-between p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
+                      className={`flex flex-col justify-between p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
                         isSelected
-                          ? "bg-zinc-800/90 border-white/40 ring-2 ring-white/60 shadow-lg scale-[1.02]"
-                          : "bg-zinc-950/60 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-900"
+                          ? "bg-zinc-800/90 border-zinc-400/60 ring-1 ring-white/30 shadow-md"
+                          : "bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/80"
                       }`}
                     >
-                      <div className="flex items-center gap-2 mb-2 w-full">
+                      <div className="flex items-center gap-2 mb-1.5 w-full">
                         <span
-                          className="size-4 rounded-full shrink-0 shadow-sm"
+                          className="size-3.5 rounded-full shrink-0"
                           style={{ backgroundColor: t.accent }}
                         />
-                        <span className="text-xs font-bold text-white truncate flex-1">
+                        <span className="text-xs font-bold text-zinc-100 truncate flex-1">
                           {t.name}
                         </span>
                         {isSelected && (
-                          <span
-                            className="size-2 rounded-full shrink-0 shadow-xs"
-                            style={{ backgroundColor: t.glow }}
+                          <Check
+                            size={13}
+                            className="shrink-0 text-zinc-100"
+                            strokeWidth={2.5}
                           />
                         )}
                       </div>
@@ -184,44 +171,76 @@ export default function AdminSettings() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-zinc-800/80 flex flex-col gap-3">
-              {TOGGLES.map(({ name, label, desc }) => (
-                <div key={name} className="flex items-center justify-between">
-                  <div>
-                    <p className="m-0 text-sm font-semibold text-zinc-100">
-                      {label}
-                    </p>
-                    <p className="m-0 text-xs text-zinc-400">{desc}</p>
+            <div className="pt-4 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {TOGGLES.map(({ name, label, desc }) => {
+                const enabled = name === "compactMode" ? compactMode : showTips;
+                const handleToggle = () => {
+                  const next = !enabled;
+                  if (name === "compactMode") {
+                    setCompactMode(next);
+                  } else {
+                    setShowTips(next);
+                  }
+                  showToast(
+                    `${label} ${next ? "enabled" : "disabled"}`,
+                    "success",
+                  );
+                };
+                return (
+                  <div
+                    key={name}
+                    className="flex items-center justify-between gap-4 px-3.5 py-3 rounded-xl border border-zinc-800/80 bg-zinc-950/60"
+                  >
+                    <div className="min-w-0">
+                      <p className="m-0 text-sm font-semibold text-zinc-100">
+                        {label}
+                      </p>
+                      <p className="m-0 text-xs text-zinc-400 mt-0.5">{desc}</p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      onClick={handleToggle}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors ${
+                        enabled
+                          ? "border-transparent"
+                          : "bg-zinc-800 border-zinc-700"
+                      }`}
+                      style={
+                        enabled
+                          ? { backgroundColor: "var(--admin-accent)" }
+                          : undefined
+                      }
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform mt-[1px] ${
+                          enabled ? "translate-x-4" : "translate-x-0.5"
+                        }`}
+                      />
+                    </button>
                   </div>
-                  <input
-                    type="checkbox"
-                    className="w-4 h-4 cursor-pointer"
-                    style={{ accentColor: "var(--admin-accent)" }}
-                    name={name}
-                    checked={appearance[name]}
-                    onChange={(e) =>
-                      setAppearance((p) => ({ ...p, [name]: e.target.checked }))
-                    }
-                  />
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </AdminCard>
 
         {/* Change Password */}
         <AdminCard title="Change Password" icon={Lock}>
-          <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2.5 mb-4 text-xs text-emerald-800 flex items-start gap-2">
-            <Info size={15} className="shrink-0 text-emerald-600 mt-0.5" />
-            <span>
-              Credentials are securely hashed with bcrypt (salt rounds: 10) and
-              persisted in the server database.
-            </span>
-          </div>
+          {showTips && (
+            <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-4 py-2.5 mb-4 text-xs text-emerald-300 flex items-start gap-2">
+              <Info size={15} className="shrink-0 text-emerald-400 mt-0.5" />
+              <span>
+                Credentials are securely hashed with bcrypt (salt rounds: 10)
+                and persisted in the server database.
+              </span>
+            </div>
+          )}
           <form onSubmit={handlePasswordSave}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg">
               <div className="col-span-full flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-gray-600">
+                <label className="text-xs font-semibold text-zinc-300">
                   Current Password
                 </label>
                 <input
@@ -238,7 +257,7 @@ export default function AdminSettings() {
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-gray-600">
+                <label className="text-xs font-semibold text-zinc-300">
                   New Password
                 </label>
                 <input
@@ -253,7 +272,7 @@ export default function AdminSettings() {
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-gray-600">
+                <label className="text-xs font-semibold text-zinc-300">
                   Confirm New Password
                 </label>
                 <input
@@ -292,36 +311,8 @@ export default function AdminSettings() {
             </div>
           </form>
         </AdminCard>
-
-        {/* Danger Zone */}
-        <AdminCard title="Danger Zone" icon={ShieldAlert}>
-          <div className="flex items-center justify-between p-4 bg-red-50 border border-red-200 rounded-xl">
-            <div>
-              <p className="m-0 text-sm font-bold text-red-900">
-                Sign Out of Admin Console
-              </p>
-              <p className="m-0 text-xs text-red-600 mt-0.5">
-                End your administrative session on this device.
-              </p>
-            </div>
-            <button className={btnDanger} onClick={() => logoutModal.open()}>
-              <LogOut size={14} />
-              <span>Logout</span>
-            </button>
-          </div>
-        </AdminCard>
       </div>
 
-      {logoutModal.modal !== null && (
-        <ConfirmModal
-          title="Sign Out"
-          message="Are you sure you want to end your admin session?"
-          confirmText="Sign Out"
-          confirmDanger
-          onConfirm={handleLogout}
-          onCancel={logoutModal.close}
-        />
-      )}
       <Toast toast={toast} />
     </AdminSection>
   );
