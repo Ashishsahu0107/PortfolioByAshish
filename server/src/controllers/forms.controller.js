@@ -237,12 +237,40 @@ export async function submitForm(req, res, next) {
     const errors = [];
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+    const isServerFieldVisible = (field) => {
+      const cond = field?.conditional;
+      if (!cond?.enabled || !cond.field) return true;
+      const raw = payload[cond.field];
+      const expected = String(cond.value ?? "").trim().toLowerCase();
+      const empty =
+        raw === undefined ||
+        raw === null ||
+        (Array.isArray(raw) ? raw.length === 0 : String(raw).trim() === "");
+      if (cond.operator === "is_empty") return empty;
+      if (cond.operator === "is_not_empty") return !empty;
+      if (cond.operator === "contains") {
+        return Array.isArray(raw)
+          ? raw.some((x) => String(x).toLowerCase().includes(expected))
+          : String(raw ?? "").toLowerCase().includes(expected);
+      }
+      if (cond.operator === "not_equals") {
+        return Array.isArray(raw)
+          ? !raw.some((x) => String(x).toLowerCase() === expected)
+          : String(raw ?? "").trim().toLowerCase() !== expected;
+      }
+      return Array.isArray(raw)
+        ? raw.some((x) => String(x).toLowerCase() === expected)
+        : String(raw ?? "").trim().toLowerCase() === expected;
+    };
+
     // Validate fields according to the form schema
     for (const field of form.fields || []) {
+      if (!isServerFieldVisible(field)) continue;
       const fieldVal = payload[field.name];
       const isMissing =
         fieldVal === undefined ||
         fieldVal === null ||
+        (Array.isArray(fieldVal) && fieldVal.length === 0) ||
         (typeof fieldVal === "string" && !fieldVal.trim());
 
       // 1. Required Check

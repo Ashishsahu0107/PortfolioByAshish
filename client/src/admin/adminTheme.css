@@ -73,9 +73,9 @@
 }
 
 /* ── Form Inputs & Textareas ── */
-.admin-dashboard-scope input,
-.admin-dashboard-scope textarea,
-.admin-dashboard-scope select {
+.admin-dashboard-scope input:not(.form-preview-surface *),
+.admin-dashboard-scope textarea:not(.form-preview-surface *),
+.admin-dashboard-scope select:not(.form-preview-surface *) {
   background-color: rgba(9, 9, 11, 0.85) !important;
   border-color: #27272a !important;
   color: #fafafa !important;
@@ -84,21 +84,21 @@
     box-shadow 0.25s ease !important;
 }
 
-.admin-dashboard-scope input::placeholder,
-.admin-dashboard-scope textarea::placeholder {
+.admin-dashboard-scope input:not(.form-preview-surface *)::placeholder,
+.admin-dashboard-scope textarea:not(.form-preview-surface *)::placeholder {
   color: #71717a !important;
 }
 
-.admin-dashboard-scope input:focus,
-.admin-dashboard-scope textarea:focus,
-.admin-dashboard-scope select:focus {
+.admin-dashboard-scope input:not(.form-preview-surface *):focus,
+.admin-dashboard-scope textarea:not(.form-preview-surface *):focus,
+.admin-dashboard-scope select:not(.form-preview-surface *):focus {
   border-color: var(--admin-accent) !important;
   box-shadow: 0 0 0 2px rgba(var(--admin-accent-rgb), 0.3) !important;
   background-color: rgba(9, 9, 11, 0.98) !important;
   outline: none !important;
 }
 
-.admin-dashboard-scope select option {
+.admin-dashboard-scope select:not(.form-preview-surface *) option {
   background-color: #18181b !important;
   color: #fafafa !important;
 }

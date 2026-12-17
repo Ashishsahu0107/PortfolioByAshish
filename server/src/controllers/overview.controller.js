@@ -45,6 +45,9 @@ export async function getOverviewStats(req, res, next) {
       ? sections.filter((s) => s.enabled !== false).length
       : 0;
 
+    const allSubmissions = Array.isArray(submissions) ? submissions : [];
+    const unreadMessages = allSubmissions.filter((s) => s.read !== true).length;
+
     return res.json({
       success: true,
       data: {
@@ -64,9 +67,9 @@ export async function getOverviewStats(req, res, next) {
           sections: sections?.length || 0,
           activeSections,
           forms: forms?.length || 0,
-          submissions: submissions?.length || 0,
-          messages: 0,
-          unreadMessages: 0,
+          submissions: allSubmissions.length,
+          messages: allSubmissions.length,
+          unreadMessages,
         },
         system: {
           status: "healthy",

@@ -115,6 +115,17 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const updateProfile = async (name, email) => {
+    const res = await authApi.updateProfile(name, email);
+    if (res?.success && res?.user) {
+      setUser((prev) => ({
+        ...prev,
+        ...res.user,
+      }));
+    }
+    return res;
+  };
+
   const changePassword = async (currentPassword, newPassword) => {
     setIsLoading(true);
     try {
@@ -147,6 +158,7 @@ export function AuthProvider({ children }) {
         setError,
         login,
         logout,
+        updateProfile,
         changePassword,
       }}
     >

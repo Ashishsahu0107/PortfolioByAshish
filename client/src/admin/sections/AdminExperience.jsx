@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Plus, Save, Pencil, Trash2, X, Loader2 } from "lucide-react";
 import {
   AdminSection,
+  AdminCard,
   FormGroup,
   useToast,
   Toast,
@@ -291,83 +292,104 @@ export default function AdminExperience() {
         </button>
       </div>
 
-      <div className="flex flex-col gap-3">
-        {entries.length === 0 ? (
-          <div className="p-8 text-center text-sm text-zinc-500 bg-zinc-950/50 rounded-xl border border-zinc-800">
-            No experience entries added yet.
-          </div>
-        ) : (
-          entries.map((entry) => (
-            <div
+      {entries.length === 0 ? (
+        <div className="p-8 text-center text-sm text-zinc-500 bg-zinc-950/50 rounded-2xl border border-zinc-800">
+          No experience entries added yet.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          {entries.map((entry) => (
+            <AdminCard
               key={entry.id}
-              className="p-4 sm:p-5 bg-zinc-950/70 border border-zinc-800/90 rounded-xl hover:border-zinc-700/80 transition-all shadow-sm space-y-3"
+              className="hover:border-zinc-700/80 flex flex-col justify-between h-full"
             >
-              {/* Top row: Badges + Action Buttons (Fixed height, never stretched!) */}
-              <div className="flex items-center justify-between gap-2 border-b border-zinc-800/60 pb-2.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className={TYPE_BADGE[entry.type] || badgeBlue}>
-                    {entry.type}
-                  </span>
-                  {entry.status && (
-                    <span className={badgeGreen}>{entry.status}</span>
+              <div className="flex flex-col gap-3 h-full">
+                {/* Top row: Badges + Action Buttons */}
+                <div className="flex items-center justify-between gap-2 border-b border-zinc-800/70 pb-3">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={TYPE_BADGE[entry.type] || badgeBlue}>
+                      {entry.type}
+                    </span>
+                    {entry.status && (
+                      <span className={badgeGreen}>{entry.status}</span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      className={`${btnSecondary} !px-2.5 !py-1 !text-xs inline-flex items-center gap-1.5`}
+                      onClick={() => editModal.open({ ...entry })}
+                      title="Edit entry"
+                      aria-label="Edit entry"
+                    >
+                      <Pencil size={12} />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      className={`${btnDanger} !px-2 !py-1 !text-xs inline-flex items-center justify-center`}
+                      onClick={() => deleteModal.open(entry)}
+                      title="Delete entry"
+                      aria-label="Delete entry"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Title & Meta */}
+                <div>
+                  <h3 className="text-base font-bold text-zinc-100 m-0 leading-snug">
+                    {entry.title}
+                  </h3>
+                  {(entry.organization || entry.location || entry.period) && (
+                    <div className="flex items-center gap-2 flex-wrap mt-2">
+                      {entry.organization && (
+                        <span className="text-xs font-medium text-zinc-300">
+                          {entry.organization}
+                        </span>
+                      )}
+                      {entry.location && (
+                        <span className="text-[11px] text-zinc-400 bg-zinc-950 px-2 py-0.5 rounded-md border border-zinc-800">
+                          {entry.location}
+                        </span>
+                      )}
+                      {entry.period && (
+                        <span className="text-[11px] font-mono text-zinc-400 bg-zinc-950 px-2 py-0.5 rounded-md border border-zinc-800">
+                          {entry.period}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    className={`${btnSecondary} !px-2.5 !py-1 !text-xs inline-flex items-center gap-1.5`}
-                    onClick={() => editModal.open({ ...entry })}
-                    title="Edit entry"
-                    aria-label="Edit entry"
-                  >
-                    <Pencil size={12} />
-                    <span>Edit</span>
-                  </button>
-                  <button
-                    className={`${btnDanger} !px-2 !py-1 !text-xs inline-flex items-center justify-center`}
-                    onClick={() => deleteModal.open(entry)}
-                    title="Delete entry"
-                    aria-label="Delete entry"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Content Body */}
-              <div>
-                <h3 className="text-sm sm:text-base font-bold text-zinc-100 m-0 leading-snug">
-                  {entry.title}
-                </h3>
-                {(entry.organization || entry.location || entry.period) && (
-                  <p className="m-0 mt-1 text-xs text-zinc-400 font-medium">
-                    {[entry.organization, entry.location, entry.period]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                )}
                 {entry.description && (
-                  <p className="m-0 mt-2 text-xs text-zinc-300 leading-relaxed">
+                  <p className="m-0 text-xs text-zinc-300 leading-relaxed">
                     {entry.description}
                   </p>
                 )}
+
                 {(entry.highlights || []).length > 0 && (
-                  <ul className="m-0 mt-2 pl-4 text-xs text-zinc-400 list-disc space-y-1">
-                    {entry.highlights.slice(0, 3).map((h, i) => (
-                      <li key={i}>{h}</li>
-                    ))}
-                    {entry.highlights.length > 3 && (
-                      <li className="text-zinc-500 italic">
-                        +{entry.highlights.length - 3} more…
-                      </li>
-                    )}
-                  </ul>
+                  <div className="mt-auto rounded-xl bg-zinc-950/60 border border-zinc-800/80 p-3">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                      Highlights
+                    </div>
+                    <ul className="m-0 pl-4 text-xs text-zinc-400 list-disc space-y-1">
+                      {entry.highlights.slice(0, 3).map((h, i) => (
+                        <li key={i}>{h}</li>
+                      ))}
+                      {entry.highlights.length > 3 && (
+                        <li className="text-zinc-500 italic list-none -ml-4 pt-0.5">
+                          +{entry.highlights.length - 3} more…
+                        </li>
+                      )}
+                    </ul>
+                  </div>
                 )}
               </div>
-            </div>
-          ))
-        )}
-      </div>
+            </AdminCard>
+          ))}
+        </div>
+      )}
 
       {editModal.modal && (
         <ExperienceModal

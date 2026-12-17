@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
   FolderGit2,
@@ -27,28 +27,38 @@ import {
   badgeGreen,
 } from "../adminUtils";
 import { overviewApi, projectsApi } from "../../services/api";
+import { usePortfolioSync } from "../../hooks/usePortfolioSync";
 
 export default function AdminOverview() {
   const [data, setData] = useState(null);
   const [recentProjects, setRecentProjects] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchOverview() {
-      try {
-        const [overviewRes, projectsRes] = await Promise.all([
-          overviewApi.get().catch(() => null),
-          projectsApi.getAll().catch(() => []),
-        ]);
-        if (overviewRes) setData(overviewRes);
-        if (Array.isArray(projectsRes))
-          setRecentProjects(projectsRes.slice(0, 5));
-      } finally {
-        setLoading(false);
-      }
+  const fetchOverview = useCallback(async () => {
+    try {
+      const [overviewRes, projectsRes] = await Promise.all([
+        overviewApi.get().catch(() => null),
+        projectsApi.getAll().catch(() => []),
+      ]);
+      if (overviewRes) setData(overviewRes);
+      if (Array.isArray(projectsRes))
+        setRecentProjects(projectsRes.slice(0, 5));
+    } finally {
+      setLoading(false);
     }
-    fetchOverview();
   }, []);
+
+  useEffect(() => {
+    fetchOverview();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchOverview();
+      }
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [fetchOverview]);
+
+  usePortfolioSync(fetchOverview);
 
   const counts = data?.counts || {
     projects: 3,
@@ -104,12 +114,6 @@ export default function AdminOverview() {
       sub: `${counts.activeSections} active`,
     },
     {
-      icon: FileSpreadsheet,
-      label: "Form Submissions",
-      value: counts.submissions,
-      sub: `${counts.forms} active templates`,
-    },
-    {
       icon: Mail,
       label: "Inbox Messages",
       value: counts.messages,
@@ -132,7 +136,11 @@ export default function AdminOverview() {
     },
     { label: "Update Skills", href: "/admin/skills", icon: Zap },
     { label: "Edit Experience", href: "/admin/experience", icon: Briefcase },
-    { label: "Inbox & Contact Info", href: "/admin/contact", icon: Mail },
+    {
+      label: "Form Inbox & Messages",
+      href: "/admin/forms?tab=submissions",
+      icon: Mail,
+    },
     { label: "Security & Settings", href: "/admin/settings", icon: Settings },
   ];
 
@@ -187,7 +195,7 @@ export default function AdminOverview() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-7">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-7">
         {STAT_CARDS.map((card) => {
           const Icon = card.icon;
           return (

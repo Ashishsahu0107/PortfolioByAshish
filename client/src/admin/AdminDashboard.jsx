@@ -299,6 +299,10 @@ function AdminDashboardContent() {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div
+              id="admin-topbar-right-slot"
+              className="hidden md:flex items-center gap-2 shrink-0"
+            />
             {location.pathname.startsWith("/admin/resume") && (
               <>
                 <Link

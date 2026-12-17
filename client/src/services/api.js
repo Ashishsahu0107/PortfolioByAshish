@@ -177,6 +177,12 @@ export const authApi = {
   me: async () => {
     return request("/auth/me");
   },
+  updateProfile: async (name, email) => {
+    return request("/auth/profile", {
+      method: "PUT",
+      body: JSON.stringify({ name, email }),
+    });
+  },
   changePassword: async (currentPassword, newPassword) => {
     return request("/auth/change-password", {
       method: "POST",

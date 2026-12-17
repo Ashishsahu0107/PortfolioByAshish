@@ -14,12 +14,22 @@ import {
   X,
   Mail,
   ArrowUpRight,
+  Check,
 } from "lucide-react";
 import { formsApi } from "../services/api";
 import { showToast, toast } from "../utils/toast";
 import { useDeveloper } from "../context/DeveloperContext";
+import { useAuth } from "../auth/AuthContext";
 import { GithubIcon, LinkedinIcon } from "../components/icons";
 import PortfolioFooter from "../components/PortfolioFooter";
+import {
+  DEFAULT_FORM_LAYOUT,
+  buildInitialValues,
+  getFieldSpanClass,
+  getGridColumnsClass,
+  isFieldVisible,
+  validateFormValues,
+} from "../utils/formRules";
 
 const DEFAULT_CONTACT_FORM = {
   id: "form_contact",
@@ -104,24 +114,6 @@ const DEFAULT_CONTACT_FORM = {
   ],
 };
 
-function buildInitialValues(fields = []) {
-  const initial = {};
-  fields.forEach((f) => {
-    if (f.type === "checkbox") {
-      initial[f.name] = false;
-    } else if (
-      f.type === "select" &&
-      Array.isArray(f.options) &&
-      f.options[0]
-    ) {
-      initial[f.name] = f.options[0];
-    } else {
-      initial[f.name] = "";
-    }
-  });
-  return initial;
-}
-
 function getFormCacheKey(slug) {
   return `portfolio_form_cache_${slug}`;
 }
@@ -159,9 +151,12 @@ function getInitialForm(slug) {
 
 export default function PublicFormPage() {
   const { developer } = useDeveloper();
+  const { isAuthenticated } = useAuth();
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const isEmbed = searchParams.get("embed") === "true";
+  const isAdminPreview =
+    searchParams.get("preview") === "true" && isAuthenticated;
 
   const [form, setForm] = useState(() => getInitialForm(slug));
   const [loading, setLoading] = useState(() => !getInitialForm(slug));
@@ -265,54 +260,19 @@ export default function PublicFormPage() {
 
   const validate = () => {
     if (!form || !form.fields) return {};
-    const errors = {};
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    for (const f of form.fields) {
-      const val = values[f.name];
-      const file = files[f.name];
-
-      if (f.required) {
-        if (f.type === "file") {
-          if (!file) {
-            errors[f.name] =
-              `${f.label || f.name} is required. Please attach a file.`;
-          }
-        } else if (f.type === "checkbox") {
-          if (!val) {
-            errors[f.name] = `${f.label || f.name} must be accepted.`;
-          }
-        } else if (val === undefined || val === null || !String(val).trim()) {
-          errors[f.name] = `${f.label || f.name} is required.`;
-        }
-      }
-
-      // Format validations
-      if (val && typeof val === "string" && val.trim()) {
-        if (f.type === "email" && !emailRegex.test(val.trim())) {
-          errors[f.name] = "Please enter a valid email address.";
-        }
-        if (f.type === "phone") {
-          const digits = val.replace(/\D/g, "");
-          if (digits.length < 7) {
-            errors[f.name] =
-              "Please enter a valid phone number (at least 7 digits).";
-          }
-        }
-        if (f.type === "date") {
-          if (isNaN(Date.parse(val))) {
-            errors[f.name] = "Please select a valid date.";
-          }
-        }
-      }
-    }
-
-    return errors;
+    return validateFormValues(form.fields, values, files);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting || !form) return;
+
+    if (!form.enabled && isAdminPreview) {
+      showToast.info(
+        "Draft preview mode — publish this form to accept real submissions.",
+      );
+      return;
+    }
 
     const errors = validate();
     if (Object.keys(errors).length > 0) {
@@ -414,8 +374,8 @@ export default function PublicFormPage() {
     );
   }
 
-  // Unpublished / Closed state
-  if (!form.enabled) {
+  // Unpublished / Closed state (blocked for public visitors; Admin with ?preview=true can inspect)
+  if (!form.enabled && !isAdminPreview) {
     return (
       <div className="min-h-screen bg-canvas text-primary flex items-center justify-center p-6 pt-24">
         <div className="max-w-md w-full p-8 rounded-2xl border border-border bg-surface text-center shadow-lg">
@@ -433,11 +393,11 @@ export default function PublicFormPage() {
             Please check back later or reach out directly.
           </p>
           <Link
-            to="/contact"
+            to="/"
             className="inline-flex items-center gap-2 rounded-lg border border-action bg-action px-5 py-2.5 font-mono text-xs font-semibold text-white hover:bg-action-hover transition-all no-underline"
           >
             <ArrowLeft size={14} />
-            <span>Contact Ashish Directly</span>
+            <span>Return to Portfolio</span>
           </Link>
         </div>
       </div>
@@ -457,6 +417,15 @@ export default function PublicFormPage() {
         className={`flex-1 ${isEmbed ? "p-4" : "pt-24 sm:pt-28 pb-14 px-4 sm:px-6 lg:px-8"}`}
       >
         <div className={isEmbed ? "max-w-2xl mx-auto" : "max-w-6xl mx-auto"}>
+          {!form.enabled && isAdminPreview && (
+            <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-mono text-amber-800 flex items-center justify-between gap-3 flex-wrap">
+              <span>
+                <strong>Draft Preview (Admin Only):</strong> Public URL (
+                <code>/form/{form.slug}</code>) is paused and hidden from
+                visitors until published.
+              </span>
+            </div>
+          )}
           <div
             className={
               isEmbed
@@ -590,22 +559,70 @@ export default function PublicFormPage() {
 
                   <form
                     onSubmit={handleSubmit}
-                    className="grid grid-cols-1 sm:grid-cols-2 gap-5"
+                    className={getGridColumnsClass(
+                      form.layout || DEFAULT_FORM_LAYOUT,
+                    )}
                     noValidate
                   >
                     {(form.fields || []).map((f) => {
+                      if (!isFieldVisible(f, values)) return null;
                       const error = fieldErrors[f.name];
                       const val = values[f.name];
-                      const isHalfWidth =
-                        f.name === "name" ||
-                        f.name === "email" ||
-                        f.name === "projectType" ||
-                        f.name === "budget";
+                      const effectiveLayout =
+                        form.layout || DEFAULT_FORM_LAYOUT;
+                      const spanCls = f.style?.colSpan
+                        ? getFieldSpanClass(f, effectiveLayout)
+                        : f.style?.width
+                          ? getFieldSpanClass(f, effectiveLayout)
+                          : f.name === "name" ||
+                              f.name === "email" ||
+                              f.name === "projectType" ||
+                              f.name === "budget"
+                            ? "sm:col-span-1"
+                            : "col-span-full";
+                      const variant = f.style?.variant || "default";
+                      const accent = f.style?.accentColor || "";
+                      const radiusMap = {
+                        none: "!rounded-none",
+                        sm: "!rounded-md",
+                        md: "!rounded-lg",
+                        lg: "!rounded-xl",
+                        full: "!rounded-full",
+                      };
+                      const heightMap = {
+                        sm: "!py-1.5 !text-xs",
+                        md: "!py-2.5 !text-sm",
+                        lg: "!py-3.5 !text-base",
+                      };
+                      const alignMap = {
+                        left: "text-left",
+                        center: "text-center",
+                        right: "text-right",
+                      };
+                      const marginMap = {
+                        none: "",
+                        sm: "mb-2",
+                        md: "mb-4",
+                        lg: "mb-6",
+                      };
+                      const radiusCls = radiusMap[f.style?.borderRadius] || "";
+                      const heightCls = heightMap[f.style?.height] || "";
+                      const alignCls =
+                        alignMap[f.style?.align || "left"] || "text-left";
+                      const marginCls =
+                        marginMap[f.style?.marginBottom || "none"] || "";
+                      const fieldInputCls = `${inputBaseCls(error)} ${radiusCls} ${heightCls} ${alignCls} ${
+                        variant === "filled"
+                          ? "!bg-surface-alt !border-transparent focus:!bg-canvas focus:!border-border"
+                          : variant === "minimal"
+                            ? "!rounded-none !border-0 !border-b !bg-transparent !px-1"
+                            : ""
+                      }`;
 
                       return (
                         <div
                           key={f.id || f.name}
-                          className={`space-y-1.5 ${isHalfWidth ? "" : "sm:col-span-2"}`}
+                          className={`space-y-1.5 ${spanCls} ${alignCls} ${marginCls}`}
                         >
                           {/* Label & Required indicator */}
                           <div className="flex items-center justify-between gap-2">
@@ -633,11 +650,12 @@ export default function PublicFormPage() {
                             </p>
                           )}
 
-                          {/* 1. TEXT, PHONE, NUMBER */}
+                          {/* 1. TEXT, PHONE, NUMBER, URL */}
                           {(f.type === "text" ||
                             f.type === "phone" ||
                             f.type === "tel" ||
-                            f.type === "number") && (
+                            f.type === "number" ||
+                            f.type === "url") && (
                             <input
                               id={`field_${f.name}`}
                               type={
@@ -645,7 +663,9 @@ export default function PublicFormPage() {
                                   ? "tel"
                                   : f.type === "number"
                                     ? "number"
-                                    : "text"
+                                    : f.type === "url"
+                                      ? "url"
+                                      : "text"
                               }
                               placeholder={
                                 f.placeholder ||
@@ -656,8 +676,46 @@ export default function PublicFormPage() {
                                 handleInputChange(f.name, e.target.value)
                               }
                               disabled={submitting}
-                              className={inputBaseCls(error)}
+                              className={fieldInputCls}
                             />
+                          )}
+
+                          {/* 1B. MULTISELECT CHIPS */}
+                          {f.type === "multiselect" && (
+                            <div className="flex flex-wrap gap-2 p-3 rounded-xl border border-border bg-canvas">
+                              {(f.options || []).map((opt, idx) => {
+                                const selectedList = Array.isArray(val)
+                                  ? val
+                                  : [];
+                                const isSelected = selectedList.includes(opt);
+                                return (
+                                  <button
+                                    key={idx}
+                                    type="button"
+                                    disabled={submitting}
+                                    onClick={() => {
+                                      const next = isSelected
+                                        ? selectedList.filter((x) => x !== opt)
+                                        : [...selectedList, opt];
+                                      handleInputChange(f.name, next);
+                                    }}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-all ${
+                                      isSelected
+                                        ? "bg-action text-white border-transparent shadow-xs"
+                                        : "bg-surface text-primary border-border hover:border-action"
+                                    }`}
+                                    style={
+                                      isSelected && accent
+                                        ? { backgroundColor: accent }
+                                        : undefined
+                                    }
+                                  >
+                                    {isSelected && <Check size={12} />}
+                                    <span>{opt}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
                           )}
 
                           {/* 2. EMAIL */}
@@ -879,11 +937,25 @@ export default function PublicFormPage() {
                     })}
 
                     {/* Submit Action Button */}
-                    <div className="sm:col-span-2 pt-2">
+                    <div
+                      className={`col-span-full pt-2 flex ${
+                        form.layout?.submitAlign === "left"
+                          ? "justify-start"
+                          : form.layout?.submitAlign === "right"
+                            ? "justify-end"
+                            : form.layout?.submitAlign === "full"
+                              ? "justify-stretch"
+                              : "justify-center"
+                      }`}
+                    >
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-action px-6 py-3 text-sm font-semibold text-canvas shadow-sm hover:bg-action-hover transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                        className={`${
+                          form.layout?.submitAlign === "full"
+                            ? "w-full"
+                            : "w-full sm:w-auto min-w-[200px]"
+                        } inline-flex items-center justify-center gap-2 rounded-xl bg-action px-8 py-3 text-sm font-semibold text-canvas shadow-sm hover:bg-action-hover transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
                       >
                         {submitting ? (
                           <>

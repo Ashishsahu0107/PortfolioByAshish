@@ -452,3 +452,63 @@ export async function changePassword(req, res, next) {
     next(err);
   }
 }
+
+/**
+ * Update authenticated admin profile (name & email)
+ */
+export async function updateProfile(req, res, next) {
+  try {
+    const { name, email } = req.body || {};
+    const cleanName = typeof name === "string" ? name.trim() : "";
+    const cleanEmail =
+      typeof email === "string" ? email.trim().toLowerCase() : "";
+
+    if (!cleanName || cleanName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: "Name must be at least 2 characters.",
+      });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!cleanEmail || !emailRegex.test(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email address.",
+      });
+    }
+
+    if (cleanEmail !== req.user.email?.toLowerCase()) {
+      const existing = await UserModel.findByEmail(cleanEmail);
+      if (existing && existing.id !== req.user.id) {
+        return res.status(409).json({
+          success: false,
+          message: "This email is already in use by another account.",
+        });
+      }
+    }
+
+    const updated = await UserModel.updateProfile(req.user.id, {
+      name: cleanName,
+      email: cleanEmail,
+    });
+    if (!updated) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User account not found." });
+    }
+
+    return res.json({
+      success: true,
+      message: "Account information updated successfully.",
+      user: {
+        id: updated.id,
+        name: updated.name,
+        email: updated.email,
+        role: updated.role,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}

@@ -52,6 +52,32 @@ export const UserModel = {
     return cleanDoc(updated);
   },
 
+  async updateProfile(id, { name, email }) {
+    if (!id) return null;
+    const isObjectId = mongoose.Types.ObjectId.isValid(id);
+    const updates = { updatedAt: new Date() };
+    if (typeof name === "string" && name.trim()) {
+      updates.name = name.trim();
+    }
+    if (typeof email === "string" && email.trim()) {
+      updates.email = email.trim().toLowerCase();
+    }
+    const updated = await User.findOneAndUpdate(
+      {
+        $or: [
+          { id },
+          ...(isObjectId ? [{ _id: id }] : []),
+          ...(typeof id === "string" && id.includes("@")
+            ? [{ email: id.toLowerCase().trim() }]
+            : []),
+        ],
+      },
+      updates,
+      { returnDocument: "after" },
+    ).lean();
+    return cleanDoc(updated);
+  },
+
   async create({ name, email, password, role = "admin" }) {
     if (!email || !password) {
       throw new Error("Email and password are required.");

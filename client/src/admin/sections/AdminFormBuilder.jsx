@@ -18,6 +18,7 @@ import {
   Filter,
   FileText,
   Paperclip,
+  ChevronDown,
   ArrowUp,
   ArrowDown,
   Layers,
@@ -46,6 +47,7 @@ import {
 } from "../adminUtils";
 import { formsApi } from "../../services/api";
 import { showToast, toast } from "../../utils/toast";
+import FormBuilderWorkspace from "../form-builder/FormBuilderWorkspace";
 
 const FIELD_TYPES = [
   { value: "text", label: "Single-line Text" },
@@ -793,9 +795,9 @@ function FormPreviewModal({ form, onClose }) {
             }`}
           >
             <iframe
-              src={`/form/${form.slug}?embed=true`}
+              src={`/form/${form.slug}?embed=true&preview=true`}
               title="Form Live Preview"
-              className="w-full min-h-[520px] rounded-xl border border-zinc-800 bg-[#09090b]"
+              className="w-full min-h-[520px] rounded-xl border border-zinc-800 bg-[#f7f6f2]"
             />
           </div>
         </div>
@@ -872,20 +874,34 @@ export default function AdminFormBuilder() {
     loadData();
   }, []);
 
-  // Save form handler (Create / Edit)
+  // Dynamic auto-save handler for existing forms inside workspace
+  const handleAutoSaveForm = useCallback(async (formItem) => {
+    if (!formItem?.id) return;
+    const res = await formsApi.update(formItem.id, formItem);
+    const updated = res?.data || formItem;
+    setForms((prev) =>
+      prev.map((f) => (f.id === formItem.id ? { ...f, ...updated } : f)),
+    );
+  }, []);
+
+  // Save form handler (Create / Edit) — saves in place without closing workspace
   const handleSaveForm = async (formItem) => {
     try {
+      let savedForm = formItem;
       if (!formItem.id) {
-        await formsApi.create(formItem);
+        const res = await formsApi.create(formItem);
+        savedForm = res?.data || formItem;
         showToast.success("Form template created successfully!");
       } else {
-        await formsApi.update(formItem.id, formItem);
-        showToast.success("Form template updated successfully!");
+        const res = await formsApi.update(formItem.id, formItem);
+        savedForm = res?.data || formItem;
+        showToast.success("Form template saved successfully!");
       }
-      editModal.close();
       await loadData();
+      return savedForm;
     } catch (err) {
       showToast.error(err.message || "Failed to save form");
+      throw err;
     }
   };
 
@@ -1213,14 +1229,24 @@ export default function AdminFormBuilder() {
                         </button>
 
                         <a
-                          href={`/form/${f.slug}`}
+                          href={
+                            f.enabled
+                              ? `/form/${f.slug}`
+                              : `/form/${f.slug}?preview=true`
+                          }
                           target="_blank"
                           rel="noreferrer"
                           className={`${btnSecondary} !px-2.5 !py-1 !text-xs cursor-pointer no-underline`}
-                          title="Open in new tab"
+                          title={
+                            f.enabled
+                              ? "Open public page in new tab"
+                              : "Preview draft form as Admin (public URL stays paused)"
+                          }
                         >
                           <ExternalLink size={13} />
-                          <span>Public Page</span>
+                          <span>
+                            {f.enabled ? "Public Page" : "Admin Preview"}
+                          </span>
                         </a>
 
                         <button
@@ -1276,13 +1302,16 @@ export default function AdminFormBuilder() {
         /* Submissions Management Tab */
         <AdminCard title="Form Submissions Inbox" icon={Inbox}>
           {/* Submissions Filter & Export Controls */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 border-b border-zinc-800 pb-4">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 w-full flex-wrap">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-5 border-b border-zinc-800/80 pb-4">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 w-full">
               {/* Form Filter Selector */}
-              <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-                <Filter size={13} />
+              <div className="relative flex items-center shrink-0">
+                <Filter
+                  size={13}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
+                />
                 <select
-                  className={`${selectCls} !py-1 !text-xs`}
+                  className={`${selectCls} h-9 !pl-8 !pr-8 !py-0 !text-xs appearance-none rounded-lg cursor-pointer`}
                   value={selectedFormFilter}
                   onChange={(e) => setSelectedFormFilter(e.target.value)}
                 >
@@ -1293,40 +1322,50 @@ export default function AdminFormBuilder() {
                     </option>
                   ))}
                 </select>
+                <ChevronDown
+                  size={13}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
+                />
               </div>
 
               {/* Search Bar */}
-              <div className="relative flex-1 min-w-[160px]">
+              <div className="relative flex-1 min-w-[180px]">
                 <Search
                   size={13}
-                  className="absolute left-2.5 top-2.5 text-zinc-500"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
                 />
                 <input
                   type="text"
                   placeholder="Search submissions by text, email, IP..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className={`${inputCls} !pl-8 !py-1 !text-xs`}
+                  className={`${inputCls} h-9 !pl-8 !pr-3 !py-0 !text-xs rounded-lg`}
                 />
               </div>
 
               {/* Sort Order */}
-              <select
-                className={`${selectCls} !py-1 !text-xs sm:w-auto`}
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-              >
-                <option value="newest">Newest First</option>
-                <option value="oldest">Oldest First</option>
-              </select>
+              <div className="relative flex items-center shrink-0">
+                <select
+                  className={`${selectCls} h-9 !pl-3 !pr-8 !py-0 !text-xs appearance-none rounded-lg cursor-pointer sm:w-auto`}
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(e.target.value)}
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                </select>
+                <ChevronDown
+                  size={13}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
+                />
+              </div>
             </div>
 
             {/* Export Buttons */}
-            <div className="flex items-center gap-2 justify-end w-full sm:w-auto">
+            <div className="flex items-center gap-2 justify-end w-full lg:w-auto shrink-0">
               <button
                 type="button"
                 onClick={exportToCsv}
-                className={`${btnSecondary} !px-3 !py-1 !text-xs cursor-pointer`}
+                className={`${btnSecondary} h-9 !px-3 !py-0 !text-xs cursor-pointer`}
                 title="Export submissions as CSV spreadsheet"
               >
                 <Download size={12} />
@@ -1335,7 +1374,7 @@ export default function AdminFormBuilder() {
               <button
                 type="button"
                 onClick={exportToJson}
-                className={`${btnSecondary} !px-3 !py-1 !text-xs cursor-pointer`}
+                className={`${btnSecondary} h-9 !px-3 !py-0 !text-xs cursor-pointer`}
                 title="Export submissions as JSON file"
               >
                 <FileText size={12} />
@@ -1355,7 +1394,7 @@ export default function AdminFormBuilder() {
               </span>
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               {filteredSubmissions.map((sub) => (
                 <div
                   key={sub.id}
@@ -1443,11 +1482,12 @@ export default function AdminFormBuilder() {
         </AdminCard>
       )}
 
-      {/* Form Editor Modal */}
+      {/* Drag & Drop Form Builder Workspace */}
       {editModal.modal && (
-        <FormModal
-          form={editModal.modal}
+        <FormBuilderWorkspace
+          initialForm={editModal.modal}
           onSave={handleSaveForm}
+          onAutoSave={handleAutoSaveForm}
           onClose={editModal.close}
         />
       )}
